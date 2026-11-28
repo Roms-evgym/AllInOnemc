@@ -668,10 +668,10 @@ public final class UtilityManager implements CommandExecutor, Listener {
                 : rankPrefix("member") + nick + clanTag;
         player.setPlayerListName(shownName);
         player.setDisplayName(shownName);
-        // The entity's vanilla overhead label is tied to its original account name.
-        // Hide that label while nicked and render the visible nick as the custom name.
-        player.setCustomName(nick);
-        player.setCustomNameVisible(nick != null);
+        // The nick is rendered by the disguised player profile. Do not add a
+        // separate custom entity label, which can duplicate or expose the account name.
+        player.setCustomName(null);
+        player.setCustomNameVisible(false);
         PermissionAttachment previous = rankAttachments.remove(player.getUniqueId());
         if (previous != null) previous.remove();
         PermissionAttachment attachment = player.addAttachment(plugin);
@@ -692,7 +692,9 @@ public final class UtilityManager implements CommandExecutor, Listener {
             // A nick always uses the default Spieler rank, regardless of the player's real rank.
             String displayRank = targetNicked ? "member" : getRankId(target);
             String nickName = targetNicked ? plugin.contentToolsManager().nickName(target) : null;
-            String shownPlayerName = target.getName();
+            // The client receives the disguised profile name, so the scoreboard team must
+            // use that exact entry or the account name leaks through the overhead nametag.
+            String shownPlayerName = targetNicked ? nickName : target.getName();
             String headPrefix = rankPrefix(displayRank) + " ";
             String clan = plugin.clanManager() == null ? null
                     : plugin.clanManager().clanName(target.getUniqueId());
