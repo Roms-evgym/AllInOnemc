@@ -4,6 +4,10 @@ import com.destroystokyo.paper.profile.PlayerProfile;
 import org.bukkit.Bukkit;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.TextDisplay;
+import org.bukkit.entity.Display;
+import org.bukkit.Color;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerQuitEvent;
@@ -33,10 +37,12 @@ final class ContentToolsManager implements Listener {
     private final Map<UUID, LagSession> lagSessions = new HashMap<>();
     private final Map<UUID, Integer> crashTasks = new HashMap<>();
     private final Map<UUID, NickSession> nickSessions = new HashMap<>();
+    private final Map<UUID, TextDisplay> nickNameplates = new HashMap<>();
 
     ContentToolsManager(ServerToolkit plugin) {
         this.plugin = plugin;
         Bukkit.getPluginManager().registerEvents(this, plugin);
+        Bukkit.getScheduler().runTaskTimer(plugin, this::tickNickNameplates, 1L, 1L);
     }
 
     void handleLag(CommandSender sender, String[] args) {
@@ -242,6 +248,7 @@ final class ContentToolsManager implements Listener {
                 plugin.networkSyncManager().publishNick(player, selectedNick, selectedRank, skinName);
             }
             plugin.utilityManager().refreshPlayerDisplay(player);
+            updateNickNameplate(player);
             String rankDisplay = plugin.getConfig().getString("ranks." + selectedRank + ".display", selectedRank);
             player.sendMessage("§aDein Nick-Profil: §f" + selectedNick + " §7| §e" + rankDisplay
                     + "§a. Skin und Rang-Anzeige sind zufällig; echte Rechte bleiben unverändert.");
@@ -274,11 +281,60 @@ final class ContentToolsManager implements Listener {
         if (session == null) { player.sendMessage("§7Du bist nicht genickt."); return; }
         player.setPlayerProfile(session.originalProfile);
         refreshDisguisedProfileForViewers(player);
+        removeNickNameplate(player);
         plugin.utilityManager().refreshPlayerDisplay(player);
         if (synchronize && plugin.networkSyncManager() != null) {
             plugin.networkSyncManager().clearNick(player);
         }
         player.sendMessage("§aDein echter Name und Skin wurden wiederhergestellt.");
+    }
+
+
+    private void tickNickNameplates() {
+        for (Player player : Bukkit.getOnlinePlayers()) {
+            if (nickName(player) != null) updateNickNameplate(player);
+        }
+        for (UUID id : new java.util.HashSet<>(nickNameplates.keySet())) {
+            Player player = Bukkit.getPlayer(id);
+            if (player == null || nickName(player) == null) removeNickNameplate(id);
+        }
+    }
+
+    private void updateNickNameplate(Player player) {
+        String nick = nickName(player);
+        if (nick == null || !player.isOnline()) {
+            removeNickNameplate(player);
+            return;
+        }
+        String clan = plugin.clanManager() == null ? null
+                : plugin.clanManager().clanName(player.getUniqueId());
+        String clanTag = clan == null || clan.isBlank() ? "" : " §8[§e" + clan + "§8]";
+        String text = plugin.getConfig().getString("ranks.member.prefix", "&7SPIELER")
+                .replace('&', '§') + " " + nick + clanTag;
+        TextDisplay display = nickNameplates.get(player.getUniqueId());
+        if (display == null || !display.isValid()) {
+            display = player.getWorld().spawn(player.getLocation().add(0, 2.25, 0), TextDisplay.class);
+            display.setPersistent(false);
+            display.setInvulnerable(true);
+            display.setGravity(false);
+            display.setBillboard(Display.Billboard.CENTER);
+            display.setSeeThrough(true);
+            display.setShadowed(true);
+            display.setDefaultBackground(false);
+            display.setBackgroundColor(Color.fromARGB(0, 0, 0, 0));
+            nickNameplates.put(player.getUniqueId(), display);
+        }
+        display.text(LegacyComponentSerializer.legacySection().deserialize(text));
+        display.teleport(player.getLocation().add(0, 2.25, 0));
+    }
+
+    private void removeNickNameplate(Player player) {
+        if (player != null) removeNickNameplate(player.getUniqueId());
+    }
+
+    private void removeNickNameplate(UUID id) {
+        TextDisplay display = nickNameplates.remove(id);
+        if (display != null && display.isValid()) display.remove();
     }
 
     void handleUnnick(CommandSender sender, String[] args) {
@@ -368,6 +424,7 @@ final class ContentToolsManager implements Listener {
             player.setPlayerProfile(disguised);
             refreshDisguisedProfileForViewers(player);
             plugin.utilityManager().refreshPlayerDisplay(player);
+            updateNickNameplate(player);
         }));
     }
 
@@ -393,6 +450,7 @@ final class ContentToolsManager implements Listener {
         Integer crash = crashTasks.remove(id);
         if (crash != null) Bukkit.getScheduler().cancelTask(crash);
         nickSessions.remove(id);
+        removeNickNameplate(id);
     }
 
     private record LagSession(int task, Map<PotionEffectType, PotionEffect> previous) {}
