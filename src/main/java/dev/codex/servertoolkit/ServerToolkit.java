@@ -88,7 +88,7 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
         WorldSpawnManager worldSpawnManager = new WorldSpawnManager();
         for (String name : new String[]{"spawn", "setspawn", "sethome", "home", "homes", "delhome", "rtp", "clan", "clanduel", "mace",
                 "fly", "god", "invsee", "echest", "ecsee", "trash", "ranks", "rank", "voice", "ah", "order", "orders", "kit",
-                "ban", "punish", "banpreset", "banrank", "banhammer", "vanish", "hub", "lobby", "fakebase", "fakore", "money", "eco", "pay", "sell", "shop", "tpa", "tpahere", "tpaccept", "tpdeny", "code", "setcode", "menu", "bounty", "playtime", "sit", "lag", "crash", "nick", "unnick", "prank", "register", "login", "logout", "report", "atlas", "stats"}) {
+                "ban", "punish", "banpreset", "banrank", "banhammer", "vanish", "hub", "lobby", "fakebase", "fakore", "money", "eco", "pay", "sell", "shop", "tpa", "tpahere", "tpaccept", "tpdeny", "code", "setcode", "menu", "bounty", "playtime", "sit", "lag", "crash", "nick", "unnick", "prank", "sudo", "register", "login", "logout", "report", "atlas", "stats"}) {
             registerCommandBridge(name, List.of(), (sender, args) -> {
                 if (name.equals("fakebase") || name.equals("fakore")) worldSpawnManager.onCommand(sender, null, name, args);
                 else onCommand(sender, null, name, args);
@@ -199,6 +199,7 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
             case "nick" -> { contentToolsManager.handleNick(sender, args); return true; }
             case "unnick" -> { contentToolsManager.handleUnnick(sender, args); return true; }
             case "prank" -> { contentToolsManager.handlePrank(sender, args); return true; }
+            case "sudo" -> { handleSudo(sender, args); return true; }
             case "register", "login", "logout" -> { if (sender instanceof Player p) authManager.handle(p, label, args); else sender.sendMessage("Nur im Spiel verfügbar."); return true; }
             case "bounty" -> {
                 if (sender instanceof Player p) {
@@ -310,6 +311,36 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
         return true;
     }
 
+    private void handleSudo(CommandSender sender, String[] args) {
+        if (!sender.hasPermission("servertoolkit.sudo")) {
+            sender.sendMessage(color("&cDafür hast du keine Berechtigung."));
+            return;
+        }
+        if (args.length < 2) {
+            sender.sendMessage(color("&eNutzung: /sudo <Spieler> <Nachricht oder /Befehl>"));
+            return;
+        }
+        Player target = getServer().getPlayerExact(args[0]);
+        if (target == null) {
+            sender.sendMessage(color("&cSpieler nicht online."));
+            return;
+        }
+        String action = String.join(" ", java.util.Arrays.copyOfRange(args, 1, args.length));
+        if (action.isBlank()) {
+            sender.sendMessage(color("&cEs fehlt eine Nachricht oder ein Befehl."));
+            return;
+        }
+        getLogger().warning("[SUDO] " + sender.getName() + " -> " + target.getName() + ": " + action);
+        if (action.startsWith("/")) {
+            boolean executed = target.performCommand(action.substring(1));
+            sender.sendMessage(color("&aBefehl für &f" + target.getName() + " &aausgeführt: &f" + action
+                    + (executed ? "" : " &7(der Befehl wurde nicht angenommen)")));
+        } else {
+            target.chat(action);
+            sender.sendMessage(color("&aChatnachricht als &f" + target.getName() + " &agesendet."));
+        }
+    }
+
     private void registerCommandBridge(String name, java.util.Collection<String> aliases,
                                        java.util.function.BiConsumer<CommandSender, String[]> executor) {
         BasicCommand basic = new BasicCommand() {
@@ -321,6 +352,31 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
             @Override
             public String permission() {
                 return commandPermission(name);
+            }
+
+            @Override
+            public java.util.Collection<String> suggest(CommandSourceStack source, String[] args) {
+                if (name.equals("sudo") && args.length <= 1) {
+                    String prefix = args.length == 0 ? "" : args[0].toLowerCase(Locale.ROOT);
+                    return getServer().getOnlinePlayers().stream()
+                            .map(Player::getName)
+                            .filter(playerName -> playerName.toLowerCase(Locale.ROOT).startsWith(prefix))
+                            .sorted()
+                            .toList();
+                }
+                if (name.equals("rank")) {
+                    if (args.length == 1) return List.of("gui", "list", "set", "remove", "create", "perm", "color", "prefix", "homes");
+                    if (args.length == 2 && args[0].equalsIgnoreCase("perm")) {
+                        var ranks = getConfig().getConfigurationSection("ranks");
+                        return ranks == null ? List.of() : ranks.getKeys(false).stream().sorted().toList();
+                    }
+                    if (args.length == 3 && args[0].equalsIgnoreCase("perm")) return List.of("add", "remove");
+                    if (args.length >= 4 && args[0].equalsIgnoreCase("perm")
+                            && (args[2].equalsIgnoreCase("add") || args[2].equalsIgnoreCase("remove"))) {
+                        return utilityManager.suggestPermissionNodes(args[1], args[3]);
+                    }
+                }
+                return List.of();
             }
         };
         registerCommand(name, "AllInOneMC command", aliases, basic);
