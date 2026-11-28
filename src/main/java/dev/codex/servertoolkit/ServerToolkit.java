@@ -404,6 +404,7 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
             case "lag" -> "servertoolkit.command.lag";
             case "crash" -> "servertoolkit.command.crash";
             case "sudo" -> "servertoolkit.sudo";
+            case "control" -> "servertoolkit.control";
             case "nick", "unnick" -> "servertoolkit.nick";
             case "prank" -> "servertoolkit.prank.toggle";
             case "ban", "punish" -> "servertoolkit.ban";
