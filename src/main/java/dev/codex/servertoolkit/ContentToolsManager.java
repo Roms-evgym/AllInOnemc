@@ -459,26 +459,29 @@ final class ContentToolsManager implements Listener {
         int namespace = command.lastIndexOf(':');
         if (namespace >= 0) command = command.substring(namespace + 1);
 
+        boolean changed = false;
         // A moderation action must never leave the target hidden behind a nick.
         if (java.util.Set.of("punish", "ban", "kick", "tempban", "mute", "warn", "jail")
                 .contains(command)) {
             Player punished = findNickedPlayer(parts[1]);
-            if (punished != null) restoreNick(punished);
+            if (punished != null) {
+                parts[1] = realAccountName(punished);
+                changed = true;
+                restoreNick(punished);
+            }
         }
-
-        boolean changed = false;
         for (int i = 1; i < parts.length; i++) {
             if (parts[i].isEmpty()) continue;
             Player target = findNickedPlayer(parts[i]);
             if (target != null) {
-                parts[i] = target.getName();
+                parts[i] = realAccountName(target);
                 changed = true;
             }
         }
         if (changed) event.setMessage("/" + String.join(" ", parts));
     }
 
-    private Player findNickedPlayer(String name) {
+    private String realAccountName(Player player) {\n        NickSession session = nickSessions.get(player.getUniqueId());\n        return session == null ? player.getName() : session.originalProfile.getName();\n    }\n\n    private Player findNickedPlayer(String name) {
         for (Map.Entry<UUID, NickSession> entry : nickSessions.entrySet()) {
             if (!entry.getValue().nick.equalsIgnoreCase(name)) continue;
             Player player = Bukkit.getPlayer(entry.getKey());
