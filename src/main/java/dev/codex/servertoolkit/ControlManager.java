@@ -10,18 +10,33 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerInteractEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.player.PlayerDropItemEvent;
+import org.bukkit.event.player.PlayerSwapHandItemsEvent;
+import org.bukkit.event.player.PlayerItemHeldEvent;
+import org.bukkit.event.player.PlayerToggleSneakEvent;
+import org.bukkit.event.player.PlayerToggleSprintEvent;
+import org.bukkit.event.entity.EntityDamageByEntityEvent;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.event.inventory.InventoryOpenEvent;
+import org.bukkit.event.player.PlayerAnimationEvent;
+import org.bukkit.event.player.PlayerPickupItemEvent;
+import org.bukkit.event.player.PlayerToggleFlightEvent;
 import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.scheduler.BukkitTask;
 
-import java.util.HashMap;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.Map;
 import java.util.UUID;
 
 final class ControlManager implements Listener {
     private final ServerToolkit plugin;
-    private final Map<UUID, Session> sessions = new HashMap<>();
-    private final Map<UUID, UUID> controlledBy = new HashMap<>();
+    private final Map<UUID, Session> sessions = new ConcurrentHashMap<>();
+    private final Map<UUID, UUID> controlledBy = new ConcurrentHashMap<>();
+    private final java.util.Set<UUID> syncingTargets = ConcurrentHashMap.newKeySet();
 
     ControlManager(ServerToolkit plugin) {
         this.plugin = plugin;
@@ -106,7 +121,116 @@ final class ControlManager implements Listener {
         if (event.getTo() == null) return;
         Session session = sessions.get(event.getPlayer().getUniqueId());
         Player target = Bukkit.getPlayer(session.targetId);
-        if (target != null && target.isOnline()) target.teleport(event.getTo());
+        if (target != null && target.isOnline()) {
+            UUID targetId = target.getUniqueId();
+            syncingTargets.add(targetId);
+            try {
+                target.teleport(event.getTo());
+            } finally {
+                syncingTargets.remove(targetId);
+            }
+        }
+    }
+
+    // Suppress input from the controlled player's own client.
+    @EventHandler
+    public void onControlledMove(PlayerMoveEvent event) {
+        UUID id = event.getPlayer().getUniqueId();
+        if (!controlledBy.containsKey(id) || syncingTargets.contains(id)) return;
+        Location from = event.getFrom();
+        Location to = event.getTo();
+        if (to != null && (from.getX() != to.getX() || from.getY() != to.getY() || from.getZ() != to.getZ()
+                || from.getYaw() != to.getYaw() || from.getPitch() != to.getPitch())) {
+            event.setTo(from);
+        }
+    }
+
+    @EventHandler
+    public void onControlledChat(AsyncChatEvent event) {
+        if (controlledBy.containsKey(event.getPlayer().getUniqueId())) event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onControlledCommand(PlayerCommandPreprocessEvent event) {
+        if (controlledBy.containsKey(event.getPlayer().getUniqueId())) event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onControlledInteract(PlayerInteractEvent event) {
+        if (controlledBy.containsKey(event.getPlayer().getUniqueId())) event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onControlledInteractEntity(PlayerInteractEntityEvent event) {
+        if (controlledBy.containsKey(event.getPlayer().getUniqueId())) event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onControlledDrop(PlayerDropItemEvent event) {
+        if (controlledBy.containsKey(event.getPlayer().getUniqueId())) event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onControlledPickup(PlayerPickupItemEvent event) {
+        if (controlledBy.containsKey(event.getPlayer().getUniqueId())) event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onControlledSwap(PlayerSwapHandItemsEvent event) {
+        if (controlledBy.containsKey(event.getPlayer().getUniqueId())) event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onControlledHotbar(PlayerItemHeldEvent event) {
+        if (controlledBy.containsKey(event.getPlayer().getUniqueId())) event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onControlledSneak(PlayerToggleSneakEvent event) {
+        if (controlledBy.containsKey(event.getPlayer().getUniqueId())) event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onControlledSprint(PlayerToggleSprintEvent event) {
+        if (controlledBy.containsKey(event.getPlayer().getUniqueId())) event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onControlledFlight(PlayerToggleFlightEvent event) {
+        if (controlledBy.containsKey(event.getPlayer().getUniqueId())) event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onControlledAnimation(PlayerAnimationEvent event) {
+        if (controlledBy.containsKey(event.getPlayer().getUniqueId())) event.setCancelled(true);
+    }
+
+    @EventHandler
+    public void onControlledInventoryClick(InventoryClickEvent event) {
+        if (event.getWhoClicked() instanceof Player player && controlledBy.containsKey(player.getUniqueId())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler
+    public void onControlledInventoryDrag(InventoryDragEvent event) {
+        if (event.getWhoClicked() instanceof Player player && controlledBy.containsKey(player.getUniqueId())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler
+    public void onControlledInventoryOpen(InventoryOpenEvent event) {
+        if (event.getPlayer() instanceof Player player && controlledBy.containsKey(player.getUniqueId())) {
+            event.setCancelled(true);
+        }
+    }
+
+    @EventHandler
+    public void onControlledDamage(EntityDamageByEntityEvent event) {
+        if (event.getDamager() instanceof Player player && controlledBy.containsKey(player.getUniqueId())) {
+            event.setCancelled(true);
+        }
     }
 
     @EventHandler
