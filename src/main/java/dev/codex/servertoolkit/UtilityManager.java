@@ -706,12 +706,13 @@ public final class UtilityManager implements CommandExecutor, Listener {
             var team = board.registerNewTeam(teamName);
             team.setPrefix(headPrefix);
             team.setSuffix(headSuffix);
-            // The real server-side entry is required to suppress the immutable account label.
-            // The nick itself is rendered through Player#setCustomName while nicked.
+            // Keep the real profile as the team entry. Nicked players have their vanilla
+            // label hidden and receive a separate tracked TextDisplay nameplate.
             team.addEntry(shownPlayerName);
             // Keep nameplates visible for everyone, including players using /nick.
             team.setOption(org.bukkit.scoreboard.Team.Option.NAME_TAG_VISIBILITY,
-                    org.bukkit.scoreboard.Team.OptionStatus.ALWAYS);
+                    targetNicked ? org.bukkit.scoreboard.Team.OptionStatus.NEVER
+                            : org.bukkit.scoreboard.Team.OptionStatus.ALWAYS);
         }
         boolean nicked = plugin.contentToolsManager() != null
                 && plugin.contentToolsManager().nickName(player) != null;
