@@ -11,6 +11,7 @@ import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 import org.bukkit.potion.PotionEffect;
 import org.bukkit.potion.PotionEffectType;
 
@@ -440,6 +441,50 @@ final class ContentToolsManager implements Listener {
     String nickRankId(Player player) {
         NickSession session = nickSessions.get(player.getUniqueId());
         return session == null ? null : session.rankId;
+    }
+
+    /**
+     * Makes nicknames usable as player arguments for every player-issued command.
+     * Commands still receive the real account name internally, so permissions,
+     * inventories, statistics and moderation always address the correct UUID.
+     */
+    @EventHandler
+    public void onNickCommand(PlayerCommandPreprocessEvent event) {
+        String message = event.getMessage();
+        if (message.length() < 2 || message.charAt(0) != '/') return;
+
+        String[] parts = message.substring(1).split(" ", -1);
+        if (parts.length < 2) return;
+        String command = parts[0].toLowerCase(java.util.Locale.ROOT);
+        int namespace = command.lastIndexOf(':');
+        if (namespace >= 0) command = command.substring(namespace + 1);
+
+        // A moderation action must never leave the target hidden behind a nick.
+        if (java.util.Set.of("punish", "ban", "kick", "tempban", "mute", "warn", "jail")
+                .contains(command)) {
+            Player punished = findNickedPlayer(parts[1]);
+            if (punished != null) restoreNick(punished);
+        }
+
+        boolean changed = false;
+        for (int i = 1; i < parts.length; i++) {
+            if (parts[i].isEmpty()) continue;
+            Player target = findNickedPlayer(parts[i]);
+            if (target != null) {
+                parts[i] = target.getName();
+                changed = true;
+            }
+        }
+        if (changed) event.setMessage("/" + String.join(" ", parts));
+    }
+
+    private Player findNickedPlayer(String name) {
+        for (Map.Entry<UUID, NickSession> entry : nickSessions.entrySet()) {
+            if (!entry.getValue().nick.equalsIgnoreCase(name)) continue;
+            Player player = Bukkit.getPlayer(entry.getKey());
+            if (player != null && player.isOnline()) return player;
+        }
+        return null;
     }
 
     @EventHandler
