@@ -692,9 +692,10 @@ public final class UtilityManager implements CommandExecutor, Listener {
             // A nick always uses the default Spieler rank, regardless of the player's real rank.
             String displayRank = targetNicked ? "member" : getRankId(target);
             String nickName = targetNicked ? plugin.contentToolsManager().nickName(target) : null;
-            // The client receives the disguised profile name, so the scoreboard team must
-            // use that exact entry or the account name leaks through the overhead nametag.
-            String shownPlayerName = targetNicked ? nickName : target.getName();
+            // Scoreboard teams must use the real profile name as their entry.
+            // Using the nickname here means the team is not attached to the player,
+            // which removes the rank prefix and clan suffix entirely.
+            String shownPlayerName = target.getName();
             String headPrefix = rankPrefix(displayRank) + " ";
             String clan = plugin.clanManager() == null ? null
                     : plugin.clanManager().clanName(target.getUniqueId());
