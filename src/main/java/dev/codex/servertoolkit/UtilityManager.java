@@ -486,6 +486,16 @@ public final class UtilityManager implements CommandExecutor, Listener {
         if (!node.isEmpty() && node.length() <= 200 && node.matches("[a-z0-9_.:-]+")) nodes.add(node);
     }
 
+    List<String> suggestPermissionNodes(String rankId, String prefix) {
+        String id = rankId != null && plugin.getConfig().isConfigurationSection("ranks." + rankId)
+                ? rankId : "member";
+        String startsWith = prefix == null ? "" : prefix.toLowerCase(Locale.ROOT);
+        return collectAllPermissionNodes(id).stream()
+                .filter(node -> node.startsWith(startsWith))
+                .limit(200)
+                .toList();
+    }
+
     private List<String> rankPermissionChoices(String id) {
         List<String> result = new ArrayList<>(List.of("servertoolkit.fly", "servertoolkit.god", "servertoolkit.staff",
                 "servertoolkit.rtp", "servertoolkit.vanish", "servertoolkit.vanish.see", "servertoolkit.kit.manage",
@@ -510,15 +520,20 @@ public final class UtilityManager implements CommandExecutor, Listener {
     }
 
     private void promptRankInput(Player player, String type, String rankId) {
+        if (type.equals("permission")) {
+            player.closeInventory();
+            player.sendMessage(color("&ePermission mit TAB-Autovervollständigung hinzufügen:"));
+            player.sendMessage(color("&f/rank perm " + rankId + " add minecraft"));
+            player.sendMessage(color("&7Tippe nach &fminecraft &7weitere Buchstaben oder drücke TAB, um passende Nodes durchzugehen."));
+            return;
+        }
         pendingRankInputs.put(player.getUniqueId(), new PendingRankInput(type, rankId));
         player.closeInventory();
         player.sendMessage(color(type.equals("prefix")
                 ? "&eGib den neuen Prefix mit optionalen &-Farbcodes im Chat ein."
                 : type.equals("display") ? "&eGib den neuen Anzeigenamen im Chat ein."
-                : type.equals("permission") ? "&eGib den Permission-Node ein, der diesem Rang hinzugefügt werden soll."
                 : "&eGib eine Rang-ID ein (a-z, 0-9, _ oder -)."));
         player.sendMessage(color("&7Abbrechen mit: &fcancel"));
-        if (type.equals("permission")) player.sendMessage(color("&7Beispiel: &fminecraft.command.gamemode"));
     }
 
     @EventHandler
