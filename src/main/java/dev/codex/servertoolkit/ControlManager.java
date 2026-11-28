@@ -6,6 +6,12 @@ import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
+import org.bukkit.block.Block;
+import org.bukkit.event.block.BlockBreakEvent;
+import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.EventPriority;
+import org.bukkit.inventory.EquipmentSlot;
+import org.bukkit.inventory.ItemStack;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerMoveEvent;
@@ -238,6 +244,51 @@ final class ControlManager implements Listener {
     public void onControlledDamage(EntityDamageByEntityEvent event) {
         if (event.getDamager() instanceof Player player && controlledBy.containsKey(player.getUniqueId())) {
             event.setCancelled(true);
+        }
+    }
+
+    // Forward block breaking to the controlled player so drops, tool and permissions use their identity.
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onControllerBreakBlock(BlockBreakEvent event) {
+        Session session = sessions.get(event.getPlayer().getUniqueId());
+        if (session == null) return;
+        event.setCancelled(true);
+        Player target = Bukkit.getPlayer(session.targetId);
+        if (target != null && target.isOnline()) {
+            target.breakBlock(event.getBlock());
+        }
+    }
+
+    // Forward ordinary block placement using the controlled player's held item and identity.
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onControllerPlaceBlock(PlayerInteractEvent event) {
+        Session session = sessions.get(event.getPlayer().getUniqueId());
+        if (session == null || event.getAction() != org.bukkit.event.block.Action.RIGHT_CLICK_BLOCK
+                || event.getClickedBlock() == null || event.getBlockFace() == null) return;
+
+        Player target = Bukkit.getPlayer(session.targetId);
+        if (target == null || !target.isOnline()) return;
+
+        ItemStack held = target.getInventory().getItemInMainHand();
+        if (held == null || held.getType().isAir() || !held.getType().isBlock()) return;
+
+        Block against = event.getClickedBlock();
+        Block placed = against.getRelative(event.getBlockFace());
+        if (!placed.isPassable()) return;
+
+        event.setCancelled(true);
+        BlockPlaceEvent forwarded = new BlockPlaceEvent(
+                placed, placed.getState(), against, held.clone(), target, true, EquipmentSlot.HAND);
+        Bukkit.getPluginManager().callEvent(forwarded);
+        if (forwarded.isCancelled() || !forwarded.canBuild()) return;
+
+        placed.setType(held.getType(), true);
+        if (target.getGameMode() != org.bukkit.GameMode.CREATIVE) {
+            if (held.getAmount() <= 1) {
+                target.getInventory().setItemInMainHand(null);
+            } else {
+                held.setAmount(held.getAmount() - 1);
+            }
         }
     }
 
