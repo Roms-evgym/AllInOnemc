@@ -430,3 +430,6 @@ permissions:
   servertoolkit.nick.others:
     description: Darf andere Spieler für Content nicken.
     default: op
+  servertoolkit.sudo:
+    description: Darf Befehle und Chatnachrichten als andere Spieler ausführen.
+    default: op
