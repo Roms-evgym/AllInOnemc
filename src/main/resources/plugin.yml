@@ -186,6 +186,10 @@ commands:
   sit:
     description: Setzt dich auf den Boden oder lässt dich aufstehen.
     usage: /sit [off]
+  control:
+    description: Kontrolliert einen anderen Spieler.
+    usage: /control <Spieler|inv|ec|stop>
+    permission: servertoolkit.control
   fakebase:
     description: Platziert eine kleine Fakebase vor dir.
     usage: /fakebase
