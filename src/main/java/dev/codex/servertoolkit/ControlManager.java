@@ -10,6 +10,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.event.player.PlayerDropItemEvent;
@@ -96,6 +97,9 @@ final class ControlManager implements Listener {
         Session session = new Session(target.getUniqueId(), controller.getLocation().clone());
         sessions.put(controller.getUniqueId(), session);
         controlledBy.put(target.getUniqueId(), controller.getUniqueId());
+        for (Player viewer : Bukkit.getOnlinePlayers()) {
+            viewer.hidePlayer(plugin, target);
+        }
         controller.sendMessage("§aKontrollmodus für §f" + target.getName() + " §aaktiv.");
         controller.sendMessage("§7/ control inv §8| §7/control ec §8| §7/control stop");
         controller.sendMessage("§7Chat und Befehle werden als Ziel ausgeführt. Bewegung wird auf das Ziel übertragen.");
@@ -274,6 +278,17 @@ final class ControlManager implements Listener {
     }
 
     @EventHandler
+    public void onJoin(PlayerJoinEvent event) {
+        Player viewer = event.getPlayer();
+        for (UUID targetId : controlledBy.keySet()) {
+            Player target = Bukkit.getPlayer(targetId);
+            if (target != null && target.isOnline() && !target.equals(viewer)) {
+                viewer.hidePlayer(plugin, target);
+            }
+        }
+    }
+
+    @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         UUID id = event.getPlayer().getUniqueId();
         if (sessions.containsKey(id)) stop(event.getPlayer(), null);
@@ -300,6 +315,12 @@ final class ControlManager implements Listener {
         }
         if (session.followTask != null) session.followTask.cancel();
         controlledBy.remove(session.targetId);
+        Player target = Bukkit.getPlayer(session.targetId);
+        if (target != null && target.isOnline()) {
+            for (Player viewer : Bukkit.getOnlinePlayers()) {
+                viewer.showPlayer(plugin, target);
+            }
+        }
         controller.closeInventory();
         if (message != null) controller.sendMessage(message);
     }
