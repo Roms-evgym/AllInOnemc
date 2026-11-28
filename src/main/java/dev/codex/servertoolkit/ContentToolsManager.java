@@ -481,7 +481,10 @@ final class ContentToolsManager implements Listener {
         if (changed) event.setMessage("/" + String.join(" ", parts));
     }
 
-    private String realAccountName(Player player) {\n        NickSession session = nickSessions.get(player.getUniqueId());\n        return session == null ? player.getName() : session.originalProfile.getName();\n    }\n\n    private Player findNickedPlayer(String name) {
+    private String realAccountName(Player player) {
+        NickSession session = nickSessions.get(player.getUniqueId());
+        return session == null ? player.getName() : session.originalProfile.getName();
+    }\n\n    private Player findNickedPlayer(String name) {
         for (Map.Entry<UUID, NickSession> entry : nickSessions.entrySet()) {
             if (!entry.getValue().nick.equalsIgnoreCase(name)) continue;
             Player player = Bukkit.getPlayer(entry.getKey());
