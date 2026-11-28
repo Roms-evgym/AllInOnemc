@@ -94,11 +94,9 @@ final class ControlManager implements Listener {
             return;
         }
         stop(controller, null);
-        Session session = new Session(target.getUniqueId(), controller.getLocation().clone(), target.isCollidable());
+        Session session = new Session(target.getUniqueId(), controller.getLocation().clone());
         sessions.put(controller.getUniqueId(), session);
         controlledBy.put(target.getUniqueId(), controller.getUniqueId());
-        // Disable entity collision while the player is being controlled.
-        target.setCollidable(false);
         for (Player viewer : Bukkit.getOnlinePlayers()) {
             viewer.hidePlayer(plugin, target);
         }
@@ -319,7 +317,6 @@ final class ControlManager implements Listener {
         controlledBy.remove(session.targetId);
         Player target = Bukkit.getPlayer(session.targetId);
         if (target != null && target.isOnline()) {
-            target.setCollidable(session.originalCollidable);
             for (Player viewer : Bukkit.getOnlinePlayers()) {
                 viewer.showPlayer(plugin, target);
             }
@@ -331,12 +328,10 @@ final class ControlManager implements Listener {
     private static final class Session {
         final UUID targetId;
         final Location originalLocation;
-        final boolean originalCollidable;
         BukkitTask followTask;
-        Session(UUID targetId, Location originalLocation, boolean originalCollidable) {
+        Session(UUID targetId, Location originalLocation) {
             this.targetId = targetId;
             this.originalLocation = originalLocation;
-            this.originalCollidable = originalCollidable;
         }
     }
 }
