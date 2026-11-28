@@ -27,12 +27,14 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.Comparator;
+import java.util.concurrent.ConcurrentHashMap;
 
 public final class MarketManager implements CommandExecutor, Listener {
     private final ServerToolkit plugin;
     private final File file;
     private final YamlConfiguration data;
-    private final Map<UUID, String> pendingSearch = new HashMap<>();
+    private final Map<UUID, String> pendingSearch = new ConcurrentHashMap<>();
+    private final Map<UUID, PendingMarketInput> pendingInput = new ConcurrentHashMap<>();
 
     public MarketManager(ServerToolkit plugin) {
         this.plugin = plugin;
@@ -55,7 +57,10 @@ public final class MarketManager implements CommandExecutor, Listener {
         }
         if (label.equalsIgnoreCase("ah")) {
             if (args.length == 0) openAuctionHouse(player);
-            else if (args[0].equalsIgnoreCase("sell")) createListing(player, args);
+            else if (args[0].equalsIgnoreCase("sell")) {
+                if (args.length < 2) askAuctionPrice(player);
+                else createListing(player, args);
+            }
             else if (args[0].equalsIgnoreCase("cancel")) cancelListing(player, args);
             else help(player);
             return true;
@@ -65,8 +70,11 @@ public final class MarketManager implements CommandExecutor, Listener {
             return true;
         }
         if (args.length == 0) {
-            player.sendMessage(color("&6Aufträge: &f/order create <Material> <Menge> <Belohnung>, /order fill <ID>, /order cancel <ID>"));
-        } else if (args[0].equalsIgnoreCase("create")) createOrder(player, args);
+            showOrders(player);
+        } else if (args[0].equalsIgnoreCase("create")) {
+            if (args.length < 4) askOrderAmount(player);
+            else createOrder(player, args);
+        }
         else if (args[0].equalsIgnoreCase("fill")) fillOrder(player, args);
         else if (args[0].equalsIgnoreCase("cancel")) cancelOrder(player, args);
         else if (args[0].equalsIgnoreCase("claim")) claimOrderItems(player);
@@ -99,6 +107,7 @@ public final class MarketManager implements CommandExecutor, Listener {
         player.getInventory().setItemInMainHand(null);
         save();
         player.sendMessage(color("&aAuktion &e#" + id + " &awurde für &e" + price + " &aCoins eingestellt."));
+        openAuctionHouse(player);
     }
 
     private void openAuctionHouse(Player player) { openAuctionHouse(player, 0, "newest", ""); }
@@ -142,6 +151,7 @@ public final class MarketManager implements CommandExecutor, Listener {
             int slot = index - start; inventory.setItem(slot, display); holder.listings.put(slot, id);
         }
         addControl(inventory, 45, Material.ARROW, "&eVorherige Seite", "page_prev");
+        addControl(inventory, 48, Material.GOLD_INGOT, "&aEigenes Item verkaufen", "sell");
         addControl(inventory, 49, Material.HOPPER, "&bSortierung: " + sortLabel(sort), "sort");
         addControl(inventory, 50, Material.COMPASS, "&aSuche: " + (query.isEmpty() ? "Alle" : query), "search");
         addControl(inventory, 53, Material.ARROW, "&eNächste Seite (" + (holder.page + 1) + "/" + pages + ")", "page_next");
@@ -167,15 +177,81 @@ public final class MarketManager implements CommandExecutor, Listener {
     }
     @EventHandler
     public void onSearchChat(AsyncPlayerChatEvent event) {
-        String kind = pendingSearch.remove(event.getPlayer().getUniqueId());
-        if (kind == null) return;
+        UUID uuid = event.getPlayer().getUniqueId();
+        PendingMarketInput input = pendingInput.remove(uuid);
+        String kind = pendingSearch.remove(uuid);
+        if (input == null && kind == null) return;
         event.setCancelled(true);
-        String query = event.getMessage().equalsIgnoreCase("abbrechen") ? "" : event.getMessage().trim();
+        String text = event.getMessage().trim();
         Bukkit.getScheduler().runTask(plugin, () -> {
-            if (!event.getPlayer().isOnline()) return;
-            if (kind.equals("ah")) openAuctionHouse(event.getPlayer(), 0, "newest", query);
-            else showOrders(event.getPlayer(), 0, "newest", query);
+            Player player = event.getPlayer();
+            if (!player.isOnline()) return;
+            if (text.equalsIgnoreCase("abbrechen")) {
+                player.sendMessage(color("&7Eingabe abgebrochen."));
+                if (input != null && input.type.equals("auction_price")) openAuctionHouse(player);
+                else if (input != null) showOrders(player);
+                else if ("ah".equals(kind)) openAuctionHouse(player);
+                else showOrders(player);
+                return;
+            }
+            if (input != null) {
+                handleMarketInput(player, input, text);
+                return;
+            }
+            String query = text;
+            if ("ah".equals(kind)) openAuctionHouse(player, 0, "newest", query);
+            else showOrders(player, 0, "newest", query);
         });
+    }
+
+    private void askAuctionPrice(Player player) {
+        if (player.getInventory().getItemInMainHand().getType().isAir()) {
+            player.sendMessage(color("&cHalte zuerst den Gegenstand in der Haupthand."));
+            return;
+        }
+        pendingInput.put(player.getUniqueId(), new PendingMarketInput("auction_price", null, 0));
+        player.closeInventory();
+        player.sendMessage(color("&eWelchen Preis soll deine Auktion haben? Gib den Preis im Chat ein."));
+        player.sendMessage(color("&7Abbrechen mit &cabbrechen&7."));
+    }
+
+    private void askOrderAmount(Player player) {
+        Material material = player.getInventory().getItemInMainHand().getType();
+        if (material.isAir() || !material.isItem()) {
+            player.sendMessage(color("&cHalte zuerst das gewünschte Auftrags-Item in der Haupthand."));
+            return;
+        }
+        pendingInput.put(player.getUniqueId(), new PendingMarketInput("order_amount", material, 0));
+        player.closeInventory();
+        player.sendMessage(color("&eWie viele &f" + material.name() + " &esoll der Auftrag enthalten? (1–2304)"));
+        player.sendMessage(color("&7Abbrechen mit &cabbrechen&7."));
+    }
+
+    private void handleMarketInput(Player player, PendingMarketInput input, String text) {
+        if (input.type.equals("auction_price")) {
+            createListing(player, new String[]{"sell", text});
+            return;
+        }
+        if (input.type.equals("order_amount")) {
+            int amount;
+            try { amount = Integer.parseInt(text); }
+            catch (NumberFormatException exception) {
+                player.sendMessage(color("&cBitte gib eine gültige ganze Zahl ein."));
+                pendingInput.put(player.getUniqueId(), input);
+                return;
+            }
+            if (amount < 1 || amount > 2304) {
+                player.sendMessage(color("&cErlaubt sind 1 bis 2304 Items."));
+                pendingInput.put(player.getUniqueId(), input);
+                return;
+            }
+            pendingInput.put(player.getUniqueId(), new PendingMarketInput("order_reward", input.material, amount));
+            player.sendMessage(color("&eWie viele Coins möchtest du als Belohnung anbieten?"));
+            return;
+        }
+        if (input.type.equals("order_reward")) {
+            createOrder(player, new String[]{"create", input.material.name(), String.valueOf(input.amount), text});
+        }
     }
 
     @EventHandler
@@ -190,6 +266,7 @@ public final class MarketManager implements CommandExecutor, Listener {
             else if ("page_next".equals(action)) showOrders(player, holder.page + 1, holder.sort, holder.query);
             else if ("sort".equals(action)) showOrders(player, 0, nextSort(holder.sort), holder.query);
             else if ("search".equals(action)) askSearch(player, "orders");
+            else if ("create_order".equals(action)) askOrderAmount(player);
             return;
         }
         String id = holder.orders.get(event.getRawSlot());
@@ -219,6 +296,7 @@ public final class MarketManager implements CommandExecutor, Listener {
             else if ("page_next".equals(action)) openAuctionHouse(player, holder.page + 1, holder.sort, holder.query);
             else if ("sort".equals(action)) openAuctionHouse(player, 0, nextSort(holder.sort), holder.query);
             else if ("search".equals(action)) askSearch(player, "ah");
+            else if ("sell".equals(action)) askAuctionPrice(player);
             return;
         }
         String id = holder.listings.get(event.getRawSlot());
@@ -321,6 +399,7 @@ public final class MarketManager implements CommandExecutor, Listener {
         data.set(path + ".reward", reward);
         save();
         player.sendMessage(color("&aAuftrag &e#" + id + " &aeingestellt: &f" + amount + "x " + material.name() + " &afür &e" + reward + " Coins."));
+        showOrders(player);
     }
 
     private void showOrders(Player player) { showOrders(player, 0, "newest", ""); }
@@ -363,6 +442,7 @@ public final class MarketManager implements CommandExecutor, Listener {
             int slot = index - start; inventory.setItem(slot, display); holder.orders.put(slot, id);
         }
         addControl(inventory, 45, Material.ARROW, "&eVorherige Seite", "page_prev");
+        addControl(inventory, 48, Material.WRITABLE_BOOK, "&aNeuen Auftrag erstellen", "create_order");
         addControl(inventory, 49, Material.HOPPER, "&bSortierung: " + sortLabel(sort), "sort");
         addControl(inventory, 50, Material.COMPASS, "&aSuche: " + (query.isEmpty() ? "Alle" : query), "search");
         addControl(inventory, 53, Material.ARROW, "&eNächste Seite (" + (holder.page + 1) + "/" + pages + ")", "page_next");
@@ -407,19 +487,21 @@ public final class MarketManager implements CommandExecutor, Listener {
         if (owner != null) {
             Map<Integer, ItemStack> leftovers = owner.getInventory().addItem(delivery);
             if (!leftovers.isEmpty()) {
-                ConfigurationSection pending = data.getConfigurationSection("pendingOrderItems." + ownerId);
-                if (pending == null) pending = data.createSection("pendingOrderItems." + ownerId);
-                int next = pending.getKeys(false).size() + 1;
-                pending.set(String.valueOf(next), leftovers.values().iterator().next());
+                for (ItemStack leftover : leftovers.values()) savePendingDelivery(ownerId, leftover);
                 owner.sendMessage(color("&eDein Inventar war teilweise voll. Restliche Items: &f/order claim"));
             }
         } else {
-            ConfigurationSection pending = data.getConfigurationSection("pendingOrderItems." + ownerId);
-            if (pending == null) pending = data.createSection("pendingOrderItems." + ownerId);
-            int next = pending.getKeys(false).size() + 1;
-            pending.set(String.valueOf(next), delivery);
+            savePendingDelivery(ownerId, delivery);
         }
         save();
+    }
+
+    private void savePendingDelivery(UUID ownerId, ItemStack item) {
+        ConfigurationSection pending = data.getConfigurationSection("pendingOrderItems." + ownerId);
+        if (pending == null) pending = data.createSection("pendingOrderItems." + ownerId);
+        int next = 1;
+        while (pending.contains(String.valueOf(next))) next++;
+        pending.set(String.valueOf(next), item.clone());
     }
 
     private void claimOrderItems(Player player) {
@@ -441,7 +523,15 @@ public final class MarketManager implements CommandExecutor, Listener {
                 pending.set(key, null);
                 delivered++;
             } else {
-                pending.set(key, leftovers.values().iterator().next());
+                boolean first = true;
+                for (ItemStack leftover : leftovers.values()) {
+                    if (first) {
+                        pending.set(key, leftover);
+                        first = false;
+                    } else {
+                        savePendingDelivery(player.getUniqueId(), leftover);
+                    }
+                }
             }
         }
         if (pending.getKeys(false).isEmpty()) data.set(path, null);
@@ -518,6 +608,8 @@ public final class MarketManager implements CommandExecutor, Listener {
     }
 
     private String color(String message) { return ChatColor.translateAlternateColorCodes('&', message); }
+
+    private record PendingMarketInput(String type, Material material, int amount) {}
 
     private static final class AuctionHolder implements InventoryHolder {
         private Inventory inventory; private int page; private String sort = "newest"; private String query = "";
