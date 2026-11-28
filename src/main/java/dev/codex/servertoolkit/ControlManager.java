@@ -37,6 +37,8 @@ final class ControlManager implements Listener {
     private final Map<UUID, Session> sessions = new ConcurrentHashMap<>();
     private final Map<UUID, UUID> controlledBy = new ConcurrentHashMap<>();
     private final java.util.Set<UUID> syncingTargets = ConcurrentHashMap.newKeySet();
+    private final java.util.Set<UUID> forwardedChat = ConcurrentHashMap.newKeySet();
+    private final java.util.Set<UUID> forwardedCommands = ConcurrentHashMap.newKeySet();
 
     ControlManager(ServerToolkit plugin) {
         this.plugin = plugin;
@@ -147,12 +149,14 @@ final class ControlManager implements Listener {
 
     @EventHandler
     public void onControlledChat(AsyncChatEvent event) {
-        if (controlledBy.containsKey(event.getPlayer().getUniqueId())) event.setCancelled(true);
+        if (controlledBy.containsKey(event.getPlayer().getUniqueId())
+                && !forwardedChat.remove(event.getPlayer().getUniqueId())) event.setCancelled(true);
     }
 
     @EventHandler
     public void onControlledCommand(PlayerCommandPreprocessEvent event) {
-        if (controlledBy.containsKey(event.getPlayer().getUniqueId())) event.setCancelled(true);
+        if (controlledBy.containsKey(event.getPlayer().getUniqueId())
+                && !forwardedCommands.remove(event.getPlayer().getUniqueId())) event.setCancelled(true);
     }
 
     @EventHandler
@@ -241,7 +245,10 @@ final class ControlManager implements Listener {
         event.setCancelled(true);
         Bukkit.getScheduler().runTask(plugin, () -> {
             Player target = Bukkit.getPlayer(session.targetId);
-            if (target != null && target.isOnline()) target.chat(message);
+            if (target != null && target.isOnline()) {
+                forwardedChat.add(target.getUniqueId());
+                target.chat(message);
+            }
         });
     }
 
@@ -261,6 +268,7 @@ final class ControlManager implements Listener {
                 return;
             }
             String command = message.substring(1);
+            forwardedCommands.add(target.getUniqueId());
             target.performCommand(command);
         });
     }
