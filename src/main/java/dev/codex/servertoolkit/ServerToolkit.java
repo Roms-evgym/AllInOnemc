@@ -373,7 +373,8 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
                     if (args.length == 3 && args[0].equalsIgnoreCase("perm")) return List.of("add", "remove");
                     if (args.length >= 4 && args[0].equalsIgnoreCase("perm")
                             && (args[2].equalsIgnoreCase("add") || args[2].equalsIgnoreCase("remove"))) {
-                        return utilityManager.suggestPermissionNodes(args[1], args[3]);
+                        String prefix = args.length > 4 ? args[args.length - 1] : args[3];
+                        return utilityManager.suggestPermissionNodes(args[1], prefix);
                     }
                 }
                 return List.of();
