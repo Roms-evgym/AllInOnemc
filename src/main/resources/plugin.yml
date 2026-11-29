@@ -161,6 +161,13 @@ commands:
     description: Gibt den Banhammer für ein Preset.
     usage: /banhammer <Preset>
     permission: servertoolkit.ban.manage
+  sign:
+    description: Signiert das Item in deiner Haupthand.
+    usage: /sign
+  christmasitems:
+    description: Gibt die Custom-Weihnachtsitems aus.
+    usage: /christmasitems give <Spieler> <item|all>
+    permission: servertoolkit.christmas.admin
   vanish:
     description: Schaltet Vanish um oder öffnet die Sichtbarkeits-GUI.
     usage: /vanish [gui|visibility <Zuschauer-Rang> <Vanish-Rang|*> <on|off>]
@@ -436,4 +443,8 @@ permissions:
     default: op
   servertoolkit.sudo:
     description: Darf Befehle und Chatnachrichten als andere Spieler ausführen.
+    default: op
+
+  servertoolkit.christmas.admin:
+    description: Darf Weihnachtsitems vergeben.
     default: op
