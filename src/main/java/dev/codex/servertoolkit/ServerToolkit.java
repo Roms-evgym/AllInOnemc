@@ -53,6 +53,7 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
     private ReplayManager replayManager;
     private CombatStatsManager combatStatsManager;
     private ControlManager controlManager;
+    private ChristmasItemsManager christmasItemsManager;
 
     @Override
     public void onEnable() {
@@ -85,12 +86,13 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
         replayManager = new ReplayManager(this);
         combatStatsManager = new CombatStatsManager(this);
         controlManager = new ControlManager(this);
+        christmasItemsManager = new ChristmasItemsManager(this);
         sitManager = new SitManager(this);
         lobbyManager = new LobbyManager(this);
         WorldSpawnManager worldSpawnManager = new WorldSpawnManager();
         for (String name : new String[]{"spawn", "setspawn", "sethome", "home", "homes", "delhome", "rtp", "clan", "clanduel", "mace",
                 "fly", "god", "invsee", "echest", "ecsee", "trash", "ranks", "rank", "voice", "ah", "order", "orders", "kit",
-                "ban", "punish", "banpreset", "banrank", "banhammer", "vanish", "hub", "lobby", "fakebase", "fakore", "money", "eco", "pay", "sell", "shop", "tpa", "tpahere", "tpaccept", "tpdeny", "code", "setcode", "menu", "bounty", "playtime", "sit", "lag", "crash", "nick", "unnick", "prank", "sudo", "control", "register", "login", "logout", "report", "atlas", "stats"}) {
+                "ban", "punish", "banpreset", "banrank", "banhammer", "vanish", "hub", "lobby", "fakebase", "fakore", "money", "eco", "pay", "sell", "shop", "tpa", "tpahere", "tpaccept", "tpdeny", "code", "setcode", "menu", "bounty", "playtime", "sit", "lag", "crash", "nick", "unnick", "prank", "sudo", "control", "register", "login", "logout", "report", "atlas", "stats", "sign", "christmasitems"}) {
             registerCommandBridge(name, List.of(), (sender, args) -> {
                 if (name.equals("fakebase") || name.equals("fakore")) worldSpawnManager.onCommand(sender, null, name, args);
                 else onCommand(sender, null, name, args);
@@ -175,6 +177,8 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
                 else redeemCodeManager.handleCreate(sender, args);
                 return true;
             }
+            case "sign" -> { if (sender instanceof Player p) christmasItemsManager.sign(p); else sender.sendMessage("Nur im Spiel verfügbar."); return true; }
+            case "christmasitems" -> { christmasItemsManager.handle(sender, args); return true; }
             case "report" -> { replayManager.handleReport(sender, args); return true; }
             case "atlas" -> {
                 if (sender instanceof Player p) replayManager.handleAtlas(p, args);
