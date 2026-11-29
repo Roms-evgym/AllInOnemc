@@ -448,3 +448,7 @@ permissions:
   servertoolkit.christmas.admin:
     description: Darf Weihnachtsitems vergeben.
     default: op
+
+  servertoolkit.command.sign:
+    description: Darf Items signieren.
+    default: true
