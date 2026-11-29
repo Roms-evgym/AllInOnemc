@@ -383,6 +383,7 @@ public final class ModerationManager implements Listener {
         ItemStack hammer = new ItemStack(Material.MACE);
         ItemMeta meta = hammer.getItemMeta();
         meta.setDisplayName(color("&c&lBanhammer &8[&f" + id + "&8]"));
+        meta.setCustomModelData(9110);
         meta.setLore(java.util.List.of(color("&7Rechtsklick auf einen Spieler"), color("&8Preset: " + id)));
         meta.getPersistentDataContainer().set(hammerPreset, PersistentDataType.STRING, id);
         hammer.setItemMeta(meta);
