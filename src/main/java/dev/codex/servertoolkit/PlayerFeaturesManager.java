@@ -37,8 +37,7 @@ public final class PlayerFeaturesManager implements CommandExecutor, Listener {
     private final ServerToolkit plugin;
     private final NamespacedKey actionKey;
     private final Set<UUID> pendingShopSearch = new HashSet<>();
-    private final Map<UUID, UUID> incomingRequests = new HashMap<>();
-    private final Set<UUID> hereRequests = new HashSet<>();
+    private final Map<UUID, Map<UUID, Boolean>> incomingRequests = new HashMap<>();
 
     public PlayerFeaturesManager(ServerToolkit plugin) {
         this.plugin = plugin;
@@ -92,8 +91,8 @@ public final class PlayerFeaturesManager implements CommandExecutor, Listener {
             case "rtp" -> openRtpMenu(player);
             case "tpa" -> sendRequest(player, args, false);
             case "tpahere" -> sendRequest(player, args, true);
-            case "tpaccept" -> acceptRequest(player);
-            case "tpdeny" -> denyRequest(player);
+            case "tpaccept" -> acceptRequest(player, args);
+            case "tpdeny" -> denyRequest(player, args);
             default -> { return false; }
         }
         return true;
@@ -450,33 +449,75 @@ public final class PlayerFeaturesManager implements CommandExecutor, Listener {
         if (args.length != 1) { requester.sendMessage(color("&cNutzung: " + command + " <Spieler>")); return; }
         Player target = Bukkit.getPlayerExact(args[0]);
         if (target == null || target.equals(requester)) { requester.sendMessage(color("&cSpieler nicht gefunden oder ungültig.")); return; }
-        if (incomingRequests.containsKey(target.getUniqueId())) {
-            requester.sendMessage(color("&cDieser Spieler hat bereits eine offene Teleportanfrage."));
+
+        Map<UUID, Boolean> requests = incomingRequests.computeIfAbsent(target.getUniqueId(), key -> new HashMap<>());
+        if (requests.containsKey(requester.getUniqueId())) {
+            requester.sendMessage(color("&cDu hast diesem Spieler bereits eine offene Teleportanfrage gesendet."));
             return;
         }
-        incomingRequests.put(target.getUniqueId(), requester.getUniqueId());
-        if (requestHere) hereRequests.add(target.getUniqueId());
+        requests.put(requester.getUniqueId(), requestHere);
         requester.sendMessage(color("&a" + (requestHere ? "Teleport-zu-mir-Anfrage" : "TPA-Anfrage")
                 + " an &f" + target.getName() + " &agesendet."));
         target.sendMessage(color("&e" + requester.getName() + (requestHere
                 ? " &7möchte dich zu sich teleportieren."
                 : " &7möchte sich zu dir teleportieren.")));
-        target.sendMessage(color("&a/tpaccept &7zum Annehmen oder &c/tpdeny &7zum Ablehnen. &8(60 Sekunden)"));
+        target.sendMessage(color("&a/tpaccept " + requester.getName() + " &7zum Annehmen oder &c/tpdeny "
+                + requester.getName() + " &7zum Ablehnen. &8(60 Sekunden)"));
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
-            if (incomingRequests.remove(target.getUniqueId(), requester.getUniqueId())) {
-                hereRequests.remove(target.getUniqueId());
+            Map<UUID, Boolean> current = incomingRequests.get(target.getUniqueId());
+            if (current != null && current.remove(requester.getUniqueId()) != null) {
+                if (current.isEmpty()) incomingRequests.remove(target.getUniqueId());
                 Player onlineRequester = Bukkit.getPlayer(requester.getUniqueId());
                 Player onlineTarget = Bukkit.getPlayer(target.getUniqueId());
                 if (onlineRequester != null) onlineRequester.sendMessage(color("&cDeine Teleportanfrage an " + target.getName() + " ist abgelaufen."));
-                if (onlineTarget != null) onlineTarget.sendMessage(color("&7Die Teleportanfrage ist abgelaufen."));
+                if (onlineTarget != null) onlineTarget.sendMessage(color("&7Die Teleportanfrage von " + requester.getName() + " ist abgelaufen."));
             }
         }, 1200L);
     }
 
-    private void acceptRequest(Player target) {
-        UUID requesterId = incomingRequests.remove(target.getUniqueId());
-        if (requesterId == null) { target.sendMessage(color("&cDu hast keine offene TPA-Anfrage.")); return; }
-        boolean requestHere = hereRequests.remove(target.getUniqueId());
+    private UUID findPendingRequester(Player target, String[] args, String action) {
+        Map<UUID, Boolean> requests = incomingRequests.get(target.getUniqueId());
+        if (requests == null || requests.isEmpty()) {
+            target.sendMessage(color("&cDu hast keine offenen Teleportanfragen."));
+            return null;
+        }
+        if (args.length > 1) {
+            target.sendMessage(color("&cNutzung: /" + action + " [Spieler]"));
+            return null;
+        }
+        if (args.length == 0) {
+            if (requests.size() != 1) {
+                target.sendMessage(color("&eDu hast mehrere offene Anfragen. Bitte nutze &f/" + action + " <Spieler>&e."));
+                target.sendMessage(color("&7Offene Anfragen: &f" + pendingRequesterNames(requests)));
+                return null;
+            }
+            return requests.keySet().iterator().next();
+        }
+        String wanted = args[0];
+        for (UUID requesterId : requests.keySet()) {
+            Player requester = Bukkit.getPlayer(requesterId);
+            if (requester != null && requester.getName().equalsIgnoreCase(wanted)) return requesterId;
+        }
+        target.sendMessage(color("&cKeine offene Anfrage von &f" + wanted + "&c gefunden."));
+        target.sendMessage(color("&7Offene Anfragen: &f" + pendingRequesterNames(requests)));
+        return null;
+    }
+
+    private String pendingRequesterNames(Map<UUID, Boolean> requests) {
+        List<String> names = new ArrayList<>();
+        for (UUID id : requests.keySet()) {
+            Player player = Bukkit.getPlayer(id);
+            if (player != null) names.add(player.getName());
+        }
+        return names.isEmpty() ? "keine" : String.join(", ", names);
+    }
+
+    private void acceptRequest(Player target, String[] args) {
+        UUID requesterId = findPendingRequester(target, args, "tpaccept");
+        if (requesterId == null) return;
+        Map<UUID, Boolean> requests = incomingRequests.get(target.getUniqueId());
+        boolean requestHere = Boolean.TRUE.equals(requests.remove(requesterId));
+        if (requests.isEmpty()) incomingRequests.remove(target.getUniqueId());
         Player requester = Bukkit.getPlayer(requesterId);
         if (requester == null) { target.sendMessage(color("&cDer anfragende Spieler ist nicht mehr online.")); return; }
         if (requestHere) {
@@ -490,12 +531,14 @@ public final class PlayerFeaturesManager implements CommandExecutor, Listener {
         }
     }
 
-    private void denyRequest(Player target) {
-        UUID requesterId = incomingRequests.remove(target.getUniqueId());
-        hereRequests.remove(target.getUniqueId());
-        if (requesterId == null) { target.sendMessage(color("&cDu hast keine offene Teleportanfrage.")); return; }
+    private void denyRequest(Player target, String[] args) {
+        UUID requesterId = findPendingRequester(target, args, "tpdeny");
+        if (requesterId == null) return;
+        Map<UUID, Boolean> requests = incomingRequests.get(target.getUniqueId());
+        requests.remove(requesterId);
+        if (requests.isEmpty()) incomingRequests.remove(target.getUniqueId());
         Player requester = Bukkit.getPlayer(requesterId);
-        target.sendMessage(color("&7TPA-Anfrage abgelehnt."));
+        target.sendMessage(color("&7TPA-Anfrage von &f" + (requester == null ? "Spieler" : requester.getName()) + " &7abgelehnt."));
         if (requester != null) requester.sendMessage(color("&c" + target.getName() + " hat deine TPA-Anfrage abgelehnt."));
     }
 
@@ -550,14 +593,8 @@ public final class PlayerFeaturesManager implements CommandExecutor, Listener {
     public void onQuit(PlayerQuitEvent event) {
         UUID leaving = event.getPlayer().getUniqueId();
         incomingRequests.remove(leaving);
-        hereRequests.remove(leaving);
-        incomingRequests.entrySet().removeIf(entry -> {
-            if (entry.getValue().equals(leaving)) {
-                hereRequests.remove(entry.getKey());
-                return true;
-            }
-            return false;
-        });
+        incomingRequests.values().forEach(requests -> requests.remove(leaving));
+        incomingRequests.entrySet().removeIf(entry -> entry.getValue().isEmpty());
     }
 
     private ItemStack menuItem(Material material, String name, String action) {
