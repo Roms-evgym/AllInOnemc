@@ -111,7 +111,7 @@ public final class NetworkSyncManager implements Listener, PluginMessageListener
             float yaw = in.readFloat(), pitch = in.readFloat();
             int level = in.readInt(); float exp = in.readFloat(); int totalExp = in.readInt();
             int food = in.readInt(); float saturation = in.readFloat(); double health = in.readDouble();
-            boolean[] settings = new boolean[]{in.readBoolean(), in.readBoolean(), in.readBoolean()};
+            boolean[] settings = new boolean[]{in.readBoolean(), in.readBoolean(), in.readBoolean(), in.readBoolean(), in.readBoolean(), in.readBoolean()};
             if (in.available() != 0 || storage.length > 41 || armor.length > 4 || ender.length > 27 || virtualEnder.length > 54
                     || !Float.isFinite(exp) || exp < 0 || exp > 1 || food < 0 || food > 20
                     || !Double.isFinite(health) || health <= 0) throw new IOException("invalid state fields");
