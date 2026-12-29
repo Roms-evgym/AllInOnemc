@@ -8,12 +8,15 @@ import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.player.PlayerJoinEvent;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 
 import java.text.SimpleDateFormat;
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
@@ -21,7 +24,9 @@ import java.util.Locale;
 public final class ChristmasItemsManager implements Listener {
     private final ServerToolkit plugin;
     private final NamespacedKey itemId;
+    private static final String MENU_TITLE = "§c§lWeihnachtsitems";
     private static final String[] ITEMS = {"candy_cane", "frost_blade", "snow_globe", "gift", "holiday_hammer"};
+    private static final int[] SLOTS = {10, 12, 14, 16, 22};
 
     public ChristmasItemsManager(ServerToolkit plugin) {
         this.plugin = plugin;
@@ -30,8 +35,9 @@ public final class ChristmasItemsManager implements Listener {
     }
 
     public void handle(CommandSender sender, String[] args) {
-        if (!(sender instanceof Player) && args.length == 0) {
-            sender.sendMessage("Nutzung: /christmasitems give <Spieler> <item|all>");
+        if (args.length == 0) {
+            if (sender instanceof Player player) openMenu(player);
+            else sender.sendMessage("Nutzung: /christmasitems give <Spieler> <item|all>");
             return;
         }
         if (!sender.hasPermission("servertoolkit.christmas.admin")) {
@@ -60,6 +66,52 @@ public final class ChristmasItemsManager implements Listener {
         }
         give(target, stack);
         sender.sendMessage(color("&a" + id + " an &f" + target.getName() + " &agegeben."));
+    }
+
+    public void openMenu(Player player) {
+        Inventory inventory = Bukkit.createInventory(null, 27, MENU_TITLE);
+        for (int i = 0; i < ITEMS.length; i++) {
+            ItemStack icon = create(ITEMS[i]);
+            ItemMeta meta = icon.getItemMeta();
+            List<String> lore = meta.hasLore() ? new ArrayList<>(meta.getLore()) : new ArrayList<>();
+            lore.add(color("&eKlicke, um dieses Item zu nehmen."));
+            meta.setLore(lore);
+            icon.setItemMeta(meta);
+            inventory.setItem(SLOTS[i], icon);
+        }
+        ItemStack info = new ItemStack(Material.NETHER_STAR);
+        ItemMeta infoMeta = info.getItemMeta();
+        infoMeta.setDisplayName(color("&6&lWeihnachts-Sammlung"));
+        infoMeta.setLore(List.of(color("&7Wähle ein Item aus."), color("&7Jeder Klick gibt dir eines.")));
+        info.setItemMeta(infoMeta);
+        inventory.setItem(4, info);
+        player.openInventory(inventory);
+    }
+
+    @EventHandler
+    public void onMenuClick(InventoryClickEvent event) {
+        if (!event.getView().getTitle().equals(MENU_TITLE)) return;
+        event.setCancelled(true);
+        if (!(event.getWhoClicked() instanceof Player player)) return;
+        if (event.getClickedInventory() == null || event.getClickedInventory() != event.getView().getTopInventory()) return;
+        int slot = event.getRawSlot();
+        for (int i = 0; i < SLOTS.length; i++) {
+            if (SLOTS[i] != slot) continue;
+            give(player, create(ITEMS[i]));
+            player.sendMessage(color("&aDu hast &f" + displayName(ITEMS[i]) + " &aerhalten."));
+            return;
+        }
+    }
+
+    private String displayName(String id) {
+        return switch (id) {
+            case "candy_cane" -> "Zuckerstange";
+            case "frost_blade" -> "Frostklinge";
+            case "snow_globe" -> "Schneekugel";
+            case "gift" -> "Weihnachtsgeschenk";
+            case "holiday_hammer" -> "Weihnachtshammer";
+            default -> id;
+        };
     }
 
     public ItemStack create(String id) {
@@ -97,7 +149,7 @@ public final class ChristmasItemsManager implements Listener {
             return;
         }
         ItemMeta meta = item.getItemMeta();
-        List<String> lore = meta.hasLore() ? new java.util.ArrayList<>(meta.getLore()) : new java.util.ArrayList<>();
+        List<String> lore = meta.hasLore() ? new ArrayList<>(meta.getLore()) : new ArrayList<>();
         lore.removeIf(line -> ChatColor.stripColor(line).startsWith("Signiert von:"));
         lore.removeIf(line -> ChatColor.stripColor(line).startsWith("Signiert am:"));
         lore.add(color("&8&m----------------"));
