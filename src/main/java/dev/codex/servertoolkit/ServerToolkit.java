@@ -55,6 +55,8 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
     private CombatStatsManager combatStatsManager;
     private ControlManager controlManager;
     private ChristmasItemsManager christmasItemsManager;
+    private SettingsManager settingsManager;
+    private VirtualEnderChestManager virtualEnderChestManager;
 
     @Override
     public void onEnable() {
@@ -72,6 +74,8 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
         economyManager = new EconomyManager(this);
         playerFeaturesManager = new PlayerFeaturesManager(this);
         utilityManager = new UtilityManager(this);
+        settingsManager = new SettingsManager(this);
+        virtualEnderChestManager = new VirtualEnderChestManager(this);
         contentToolsManager = new ContentToolsManager(this);
         contentToolsGuiManager = new ContentToolsGuiManager(this);
         missingGuiManager = new MissingGuiManager(this);
@@ -94,7 +98,7 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
         WorldSpawnManager worldSpawnManager = new WorldSpawnManager();
         for (String name : new String[]{"spawn", "setspawn", "sethome", "home", "homes", "delhome", "rtp", "clan", "clanduel", "mace",
                 "fly", "god", "invsee", "echest", "ecsee", "trash", "ranks", "rank", "voice", "ah", "order", "orders", "kit",
-                "ban", "punish", "banpreset", "banrank", "banhammer", "vanish", "hub", "lobby", "fakebase", "fakore", "money", "eco", "pay", "sell", "shop", "tpa", "tpahere", "tpaccept", "tpdeny", "code", "setcode", "menu", "bounty", "playtime", "sit", "lag", "crash", "nick", "unnick", "prank", "sudo", "control", "register", "login", "logout", "report", "atlas", "stats", "sign", "christmasitems", "ci"}) {
+                "ban", "punish", "banpreset", "banrank", "banhammer", "vanish", "hub", "lobby", "fakebase", "fakore", "money", "eco", "pay", "sell", "shop", "tpa", "tpahere", "tpaccept", "tpdeny", "code", "setcode", "menu", "bounty", "playtime", "sit", "lag", "crash", "nick", "unnick", "prank", "sudo", "control", "register", "login", "logout", "report", "atlas", "stats", "sign", "christmasitems", "ci", "settings"}) {
             registerCommandBridge(name, List.of(), (sender, args) -> {
                 if (name.equals("fakebase") || name.equals("fakore")) worldSpawnManager.onCommand(sender, null, name, args);
                 else onCommand(sender, null, name, args);
@@ -187,6 +191,7 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
                 else sender.sendMessage("Dieser Befehl ist nur im Spiel verfügbar.");
                 return true;
             }
+            case "settings" -> { if (sender instanceof Player p) settingsManager.open(p); else sender.sendMessage("Nur im Spiel verfügbar."); return true; }
             case "stats" -> {
                 if (sender instanceof Player p) {
                     if (args.length == 0) missingGuiManager.openStats(p);
@@ -395,6 +400,7 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
 
     private String commandPermission(String name) {
         return switch (name) {
+            case "settings" -> "servertoolkit.command.settings";
             case "menu" -> "servertoolkit.menu.open";
             case "atlas" -> "atlas.view";
             case "stats" -> "servertoolkit.command.stats";
