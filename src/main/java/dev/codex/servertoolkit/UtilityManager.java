@@ -170,7 +170,7 @@ public final class UtilityManager implements CommandExecutor, Listener {
             return;
         }
         if (!other) {
-            sender.openInventory(sender.getEnderChest());
+            plugin.virtualEnderChestManager().open(sender);
             return;
         }
         if (args.length < 1) {
@@ -186,6 +186,10 @@ public final class UtilityManager implements CommandExecutor, Listener {
     }
 
     private void openTrash(Player player) {
+        if (!player.hasPermission("servertoolkit.trash.use")) {
+            player.sendMessage(color("&cDu hast keine Berechtigung für /trash."));
+            return;
+        }
         ItemStack held = player.getInventory().getItemInMainHand();
         if (held == null || held.getType().isAir()) {
             player.sendMessage(color("&cHalte den Gegenstand, den du entsorgen möchtest, in deiner Haupthand."));
