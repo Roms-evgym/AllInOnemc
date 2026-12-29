@@ -165,9 +165,11 @@ commands:
     description: Signiert das Item in deiner Haupthand.
     usage: /sign
   christmasitems:
-    description: Gibt die Custom-Weihnachtsitems aus.
-    usage: /christmasitems give <Spieler> <item|all>
-    permission: servertoolkit.christmas.admin
+    description: Öffnet die Weihnachtsitem-Liste oder vergibt Items als Admin.
+    usage: /christmasitems [give <Spieler> <item|all>]
+  ci:
+    description: Öffnet die Weihnachtsitem-Liste.
+    usage: /ci
   vanish:
     description: Schaltet Vanish um oder öffnet die Sichtbarkeits-GUI.
     usage: /vanish [gui|visibility <Zuschauer-Rang> <Vanish-Rang|*> <on|off>]
