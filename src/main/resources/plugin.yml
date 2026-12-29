@@ -35,7 +35,7 @@ commands:
     usage: /stats [Spieler]
   report:
     description: Sichert die letzten zehn Minuten eines Spielers als Cheat-Report.
-    usage: /report <Spieler> [Grund]
+    usage: /report [gui|preset|<Spieler> [Grund]]
     permission: atlas.report
   atlas:
     description: Listet und spielt gespeicherte Spieler-Replays ab.
@@ -214,6 +214,9 @@ permissions:
   atlas.report:
     description: Darf Spieler melden und Replays sichern.
     default: true
+  atlas.report.manage:
+    description: Darf Report-Presets erstellen und löschen.
+    default: op
   servertoolkit.auth.use:
     description: Darf sich bei AllInOne Auth anmelden und registrieren.
     default: true
