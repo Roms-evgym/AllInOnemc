@@ -20,6 +20,14 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Locale;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.security.MessageDigest;
+import java.util.HexFormat;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
 public final class ChristmasItemsManager implements Listener {
     private final ServerToolkit plugin;
@@ -32,6 +40,61 @@ public final class ChristmasItemsManager implements Listener {
         this.plugin = plugin;
         this.itemId = new NamespacedKey(plugin, "christmas_item");
         Bukkit.getPluginManager().registerEvents(this, plugin);
+        exportEmbeddedResourcePack();
+    }
+
+
+    /**
+     * Schreibt das im Plugin-JAR eingebettete Resource-Pack als ZIP in den Plugin-Ordner.
+     * Minecraft kann Resource-Packs nur über eine HTTP(S)-URL laden; diese ZIP kann
+     * anschließend über den Webspace/Host des Servers bereitgestellt werden.
+     */
+    private void exportEmbeddedResourcePack() {
+        String[] files = {
+            "pack.mcmeta",
+            "assets/minecraft/models/item/candy_cane.json",
+            "assets/minecraft/models/item/frost_blade.json",
+            "assets/minecraft/models/item/snow_globe.json",
+            "assets/minecraft/models/item/gift.json",
+            "assets/minecraft/models/item/holiday_hammer.json",
+            "assets/minecraft/items/blaze_rod.json",
+            "assets/minecraft/items/netherite_sword.json",
+            "assets/minecraft/items/snowball.json",
+            "assets/minecraft/items/chest.json",
+            "assets/minecraft/items/mace.json",
+            "assets/minecraft/textures/item/candy_cane.png",
+            "assets/minecraft/textures/item/frost_blade.png",
+            "assets/minecraft/textures/item/snow_globe.png",
+            "assets/minecraft/textures/item/gift.png",
+            "assets/minecraft/textures/item/holiday_hammer.png"
+        };
+        try {
+            Path output = plugin.getDataFolder().toPath().resolve("christmas-resource-pack.zip");
+            Files.createDirectories(output.getParent());
+            try (OutputStream fileOut = Files.newOutputStream(output);
+                 ZipOutputStream zip = new ZipOutputStream(fileOut)) {
+                for (String relative : files) {
+                    String resource = "resource-pack/" + relative;
+                    try (InputStream in = plugin.getResource(resource)) {
+                        if (in == null) throw new IllegalStateException("Fehlende Pack-Datei: " + resource);
+                        zip.putNextEntry(new ZipEntry(relative));
+                        in.transferTo(zip);
+                        zip.closeEntry();
+                    }
+                }
+            }
+            byte[] digest = MessageDigest.getInstance("SHA-1").digest(Files.readAllBytes(output));
+            String sha1 = HexFormat.of().formatHex(digest);
+            plugin.getConfig().set("resource-pack.sha1", sha1);
+            plugin.saveConfig();
+            plugin.getLogger().info("Weihnachts-Resource-Pack eingebettet und exportiert: " + output);
+            plugin.getLogger().info("Resource-Pack SHA-1: " + sha1);
+            if (plugin.getConfig().getString("resource-pack.url", "").isBlank()) {
+                plugin.getLogger().warning("resource-pack.url ist noch leer. ZIP unter " + output + " auf HTTPS-Webspace hochladen und URL in config.yml eintragen.");
+            }
+        } catch (Exception ex) {
+            plugin.getLogger().severe("Weihnachts-Resource-Pack konnte nicht exportiert werden: " + ex.getMessage());
+        }
     }
 
     public void handle(CommandSender sender, String[] args) {
