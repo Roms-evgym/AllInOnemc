@@ -54,6 +54,20 @@ final class SettingsManager implements Listener {
         plugin.popupMenuManager().showMenu(player, "§8Spieler-Einstellungen", "§7Klicke auf eine Einstellung zum Umschalten.", options);
     }
 
+    boolean[] snapshot(UUID player) {
+        String base = "players." + player + ".";
+        return new boolean[]{data.getBoolean(base + "mob-spawns-nearby", true), data.getBoolean(base + "chat-tips", true), data.getBoolean(base + "private-messages", true)};
+    }
+
+    void applySnapshot(UUID player, boolean[] values) {
+        if (values == null || values.length != 3) return;
+        String base = "players." + player + ".";
+        data.set(base + "mob-spawns-nearby", values[0]);
+        data.set(base + "chat-tips", values[1]);
+        data.set(base + "private-messages", values[2]);
+        save();
+    }
+
     boolean enabled(UUID player, String setting, boolean fallback) {
         return data.getBoolean("players." + player + "." + setting, fallback);
     }
