@@ -140,3 +140,9 @@ sell-prices:
 scoreboard:
   enabled: true
   title: "&6&lAllInOne Survival"
+
+# Öffentliche HTTPS-Direktadresse zur ZIP-Datei des Weihnachts-Resource-Packs.
+# SHA-1 wird nach dem Hochladen der ZIP eingetragen (40 Hex-Zeichen).
+resource-pack:
+  url: ""
+  sha1: ""
