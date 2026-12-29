@@ -114,10 +114,6 @@ public final class MarketManager implements CommandExecutor, Listener {
 
     private void openAuctionHouse(Player player, int page, String sort, String query) {
         ConfigurationSection auctions = data.getConfigurationSection("auctions");
-        AuctionHolder holder = new AuctionHolder();
-        holder.page = Math.max(0, page); holder.sort = sort; holder.query = query;
-        Inventory inventory = Bukkit.createInventory(holder, 54, color("&6&lAuktionshaus"));
-        holder.inventory = inventory;
         List<String> ids = new ArrayList<>();
         if (auctions != null) for (String id : auctions.getKeys(false)) {
             String path = "auctions." + id;
@@ -125,8 +121,7 @@ public final class MarketManager implements CommandExecutor, Listener {
             if (item == null) continue;
             String seller = data.getString(path + ".sellerName", "Unbekannt");
             String searchable = (item.getType().name() + " " + seller + " " + id).toLowerCase(Locale.ROOT);
-            if (!searchable.contains(query.toLowerCase(Locale.ROOT))) continue;
-            ids.add(id);
+            if (searchable.contains(query.toLowerCase(Locale.ROOT))) ids.add(id);
         }
         Comparator<String> comparator = switch (sort) {
             case "price_low" -> Comparator.comparingDouble(id -> data.getDouble("auctions." + id + ".price"));
@@ -135,28 +130,34 @@ public final class MarketManager implements CommandExecutor, Listener {
             default -> Comparator.comparingInt(this::parseAuctionId).reversed();
         };
         ids.sort(comparator);
-        int pages = Math.max(1, (ids.size() + 44) / 45);
-        holder.page = Math.min(holder.page, pages - 1);
-        int start = holder.page * 45;
-        for (int index = start; index < Math.min(ids.size(), start + 45); index++) {
-            String id = ids.get(index); String path = "auctions." + id;
-            ItemStack item = readItem(path + ".item"); if (item == null) continue;
+        int pageSize = 12;
+        int pages = Math.max(1, (ids.size() + pageSize - 1) / pageSize);
+        int currentPage = Math.max(0, Math.min(page, pages - 1));
+        List<PopupMenuManager.MenuOption> options = new ArrayList<>();
+        int start = currentPage * pageSize;
+        for (int index = start; index < Math.min(ids.size(), start + pageSize); index++) {
+            String id = ids.get(index);
+            String path = "auctions." + id;
+            ItemStack item = readItem(path + ".item");
+            if (item == null) continue;
             String seller = data.getString(path + ".sellerName", "Unbekannt");
             double price = data.getDouble(path + ".price");
-            ItemStack display = item.clone(); ItemMeta meta = display.getItemMeta();
-            List<String> lore = meta != null && meta.hasLore() ? new ArrayList<>(meta.getLore()) : new ArrayList<>();
-            lore.add(color("&7Verkäufer: &f" + seller)); lore.add(color("&7Preis: &6" + price + " Coins"));
-            lore.add(color("&eKlicken zum Kaufen"));
-            if (meta != null) { meta.setLore(lore); display.setItemMeta(meta); }
-            int slot = index - start; inventory.setItem(slot, display); holder.listings.put(slot, id);
+            String itemName = item.getAmount() + "x " + item.getType().name();
+            options.add(new PopupMenuManager.MenuOption(
+                    "§e#" + id + " §f" + itemName + " §a" + price + " Coins",
+                    "Verkäufer: " + seller + " · Kaufen auswählen",
+                    () -> buyListing(player, id)));
         }
-        addControl(inventory, 45, Material.ARROW, "&eVorherige Seite", "page_prev");
-        addControl(inventory, 48, Material.GOLD_INGOT, "&aEigenes Item verkaufen", "sell");
-        addControl(inventory, 49, Material.HOPPER, "&bSortierung: " + sortLabel(sort), "sort");
-        addControl(inventory, 50, Material.COMPASS, "&aSuche: " + (query.isEmpty() ? "Alle" : query), "search");
-        addControl(inventory, 53, Material.ARROW, "&eNächste Seite (" + (holder.page + 1) + "/" + pages + ")", "page_next");
-        if (ids.isEmpty()) player.sendMessage(color("&7Keine passenden Auktionen gefunden."));
-        player.openInventory(inventory);
+        if (ids.isEmpty()) options.add(new PopupMenuManager.MenuOption("§7Keine Auktionen", "Derzeit gibt es keine passenden Angebote.", () -> {}));
+        options.add(new PopupMenuManager.MenuOption("§aEigenes Item verkaufen", "Ein Item in deiner Haupthand einstellen.", () -> askAuctionPrice(player)));
+        options.add(new PopupMenuManager.MenuOption("§bSortierung: " + sortLabel(sort), "Sortierung wechseln.", () -> openAuctionHouse(player, 0, nextSort(sort), query)));
+        options.add(new PopupMenuManager.MenuOption("§bSuche: " + (query.isEmpty() ? "Alle" : query), "Angebote nach Item, Verkäufer oder ID filtern.", () -> askSearch(player, "ah")));
+        if (currentPage > 0) options.add(new PopupMenuManager.MenuOption("§eVorherige Seite", "Seite " + currentPage, () -> openAuctionHouse(player, currentPage - 1, sort, query)));
+        if (currentPage + 1 < pages) options.add(new PopupMenuManager.MenuOption("§eNächste Seite", "Seite " + (currentPage + 2) + " von " + pages, () -> openAuctionHouse(player, currentPage + 1, sort, query)));
+        options.add(new PopupMenuManager.MenuOption("§cSchließen", "Auktionshaus schließen.", () -> {}));
+        plugin.popupMenuManager().showMenu(player, "§8AllInOne §c» §fAuktionshaus",
+                "§7Angebote: " + ids.size() + " · Seite " + (currentPage + 1) + "/" + pages
+                        + "\\n§8Wähle ein Angebot zum Kaufen oder nutze die Aktionen.", options);
     }
 
     private void addControl(Inventory inv, int slot, Material material, String name, String action) {
@@ -406,17 +407,12 @@ public final class MarketManager implements CommandExecutor, Listener {
 
     private void showOrders(Player player, int page, String sort, String query) {
         ConfigurationSection orders = data.getConfigurationSection("orders");
-        OrdersHolder holder = new OrdersHolder();
-        holder.page = Math.max(0, page); holder.sort = sort; holder.query = query;
-        Inventory inventory = Bukkit.createInventory(holder, 54, color("&6&lSpieler-Aufträge"));
-        holder.inventory = inventory;
         List<String> ids = new ArrayList<>();
         if (orders != null) for (String id : orders.getKeys(false)) {
             String path = "orders." + id;
             String materialName = data.getString(path + ".material", "STONE");
             String owner = data.getString(path + ".ownerName", "Spieler");
-            if (!(materialName + " " + owner + " " + id).toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT))) continue;
-            ids.add(id);
+            if ((materialName + " " + owner + " " + id).toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT))) ids.add(id);
         }
         Comparator<String> comparator = switch (sort) {
             case "price_low" -> Comparator.comparingDouble(id -> data.getDouble("orders." + id + ".reward"));
@@ -425,29 +421,33 @@ public final class MarketManager implements CommandExecutor, Listener {
             default -> Comparator.comparingInt(this::parseAuctionId).reversed();
         };
         ids.sort(comparator);
-        int pages = Math.max(1, (ids.size() + 44) / 45);
-        holder.page = Math.min(holder.page, pages - 1);
-        int start = holder.page * 45;
-        for (int index = start; index < Math.min(ids.size(), start + 45); index++) {
-            String id = ids.get(index); String path = "orders." + id;
+        int pageSize = 12;
+        int pages = Math.max(1, (ids.size() + pageSize - 1) / pageSize);
+        int currentPage = Math.max(0, Math.min(page, pages - 1));
+        List<PopupMenuManager.MenuOption> options = new ArrayList<>();
+        int start = currentPage * pageSize;
+        for (int index = start; index < Math.min(ids.size(), start + pageSize); index++) {
+            String id = ids.get(index);
+            String path = "orders." + id;
             String owner = data.getString(path + ".ownerName", "Spieler");
-            Material material = Material.matchMaterial(data.getString(path + ".material", "STONE"));
-            if (material == null || !material.isItem()) material = Material.PAPER;
-            int amount = data.getInt(path + ".amount"); double reward = data.getDouble(path + ".reward");
-            ItemStack display = new ItemStack(material, Math.max(1, Math.min(64, amount)));
-            ItemMeta meta = display.getItemMeta();
-            meta.setDisplayName(color("&e#" + id + " &f" + amount + "x " + material.name()));
-            meta.setLore(List.of(color("&7Von: &f" + owner), color("&7Belohnung: &6" + reward + " Coins"), color("&aKlicken zum Erfüllen")));
-            display.setItemMeta(meta);
-            int slot = index - start; inventory.setItem(slot, display); holder.orders.put(slot, id);
+            String material = data.getString(path + ".material", "STONE");
+            int amount = data.getInt(path + ".amount");
+            double reward = data.getDouble(path + ".reward");
+            options.add(new PopupMenuManager.MenuOption(
+                    "§e#" + id + " §f" + amount + "x " + material + " §a" + reward + " Coins",
+                    "Auftrag von " + owner + " · Zum Erfüllen auswählen",
+                    () -> fillOrder(player, new String[]{"fill", id})));
         }
-        addControl(inventory, 45, Material.ARROW, "&eVorherige Seite", "page_prev");
-        addControl(inventory, 48, Material.WRITABLE_BOOK, "&aNeuen Auftrag erstellen", "create_order");
-        addControl(inventory, 49, Material.HOPPER, "&bSortierung: " + sortLabel(sort), "sort");
-        addControl(inventory, 50, Material.COMPASS, "&aSuche: " + (query.isEmpty() ? "Alle" : query), "search");
-        addControl(inventory, 53, Material.ARROW, "&eNächste Seite (" + (holder.page + 1) + "/" + pages + ")", "page_next");
-        if (ids.isEmpty()) player.sendMessage(color("&7Keine passenden Aufträge gefunden."));
-        player.openInventory(inventory);
+        if (ids.isEmpty()) options.add(new PopupMenuManager.MenuOption("§7Keine Aufträge", "Derzeit gibt es keine passenden Spieler-Aufträge.", () -> {}));
+        options.add(new PopupMenuManager.MenuOption("§aNeuen Auftrag erstellen", "Material, Menge und Belohnung festlegen.", () -> askOrderAmount(player)));
+        options.add(new PopupMenuManager.MenuOption("§bSortierung: " + sortLabel(sort), "Sortierung wechseln.", () -> showOrders(player, 0, nextSort(sort), query)));
+        options.add(new PopupMenuManager.MenuOption("§bSuche: " + (query.isEmpty() ? "Alle" : query), "Aufträge nach Material, Spieler oder ID filtern.", () -> askSearch(player, "orders")));
+        if (currentPage > 0) options.add(new PopupMenuManager.MenuOption("§eVorherige Seite", "Seite " + currentPage, () -> showOrders(player, currentPage - 1, sort, query)));
+        if (currentPage + 1 < pages) options.add(new PopupMenuManager.MenuOption("§eNächste Seite", "Seite " + (currentPage + 2) + " von " + pages, () -> showOrders(player, currentPage + 1, sort, query)));
+        options.add(new PopupMenuManager.MenuOption("§cSchließen", "Auftragsmenü schließen.", () -> {}));
+        plugin.popupMenuManager().showMenu(player, "§8AllInOne §c» §fSpieler-Aufträge",
+                "§7Offene Aufträge: " + ids.size() + " · Seite " + (currentPage + 1) + "/" + pages
+                        + "\\n§8Wähle einen Auftrag oder eine Aktion.", options);
     }
 
     private void fillOrder(Player player, String[] args) {
