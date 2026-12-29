@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.UUID;
 
 final class SettingsManager implements Listener {
-    private static final String[] CATEGORIES = {"Gameplay", "Teleport", "Chat", "Privatsphäre", "Interface", "Benachrichtigungen"};
+    private static final String[] CATEGORIES = {"Gameplay", "Chat", "Privatsphäre", "Interface", "Benachrichtigungen"};
     private final ServerToolkit plugin;
     private final File file;
     private final YamlConfiguration data;
@@ -73,17 +73,14 @@ final class SettingsManager implements Listener {
         return switch (category) {
             case 0 -> List.of(new Setting("mob-spawns-nearby", "Mob-Spawns in deiner Nähe",
                     "Natürliche Mob-Spawns im Umkreis von 24 Blöcken unterdrücken.", true));
-            case 1 -> List.of(new Setting("tpa-auto-accept", "TPA automatisch annehmen",
-                    "Teleportanfragen automatisch annehmen.", false));
-            case 2 -> List.of(new Setting("chat-tips", "Chat-Hinweise",
+            case 1 -> List.of(new Setting("chat-tips", "Chat-Hinweise",
                             "Tipps und Info-Nachrichten anzeigen.", true),
                     new Setting("private-messages", "Private Nachrichten",
                             "Private Nachrichten erlauben.", true));
-            case 3 -> List.of(new Setting("profile-visibility", "Profil sichtbar",
-                    "Dein Profil für andere Spieler sichtbar machen.", true));
-            case 4 -> List.of(new Setting("menu-sounds", "Menü-Sounds",
+            case 2 -> List.of();
+            case 3 -> List.of(new Setting("menu-sounds", "Menü-Sounds",
                     "Klick- und Öffnungssounds in Menüs abspielen.", true));
-            case 5 -> List.of(new Setting("join-messages", "Join-Nachrichten",
+            case 4 -> List.of(new Setting("join-messages", "Join-Nachrichten",
                             "Deine Beitrittsnachricht im Chat anzeigen.", true),
                     new Setting("death-messages", "Todesnachrichten",
                             "Deine Todesnachricht im Chat anzeigen.", true));
