@@ -32,6 +32,21 @@ final class VirtualEnderChestManager implements Listener {
         Bukkit.getPluginManager().registerEvents(this, plugin);
     }
 
+    ItemStack[] contents(UUID owner) {
+        ItemStack[] result = new ItemStack[54];
+        java.util.List<?> stored = data.getList("players." + owner + ".contents");
+        if (stored != null) for (int i = 0; i < Math.min(54, stored.size()); i++)
+            if (stored.get(i) instanceof ItemStack stack) result[i] = stack.clone();
+        return result;
+    }
+
+    void setContents(UUID owner, ItemStack[] contents) {
+        java.util.List<ItemStack> copy = new java.util.ArrayList<>(54);
+        for (int i = 0; i < 54; i++) copy.add(i < contents.length && contents[i] != null ? contents[i].clone() : null);
+        data.set("players." + owner + ".contents", copy);
+        save();
+    }
+
     void open(Player player) {
         if (!player.hasPermission("servertoolkit.echest.use")) {
             player.sendMessage(ChatColor.RED + "Du hast keine Berechtigung für /echest.");
