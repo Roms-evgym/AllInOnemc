@@ -457,3 +457,16 @@ permissions:
   servertoolkit.command.sign:
     description: Darf Items signieren.
     default: true
+
+  servertoolkit.command.settings:
+    description: Darf das persönliche Einstellungsmenü öffnen.
+    default: true
+  servertoolkit.echest.use:
+    description: Darf die eigene virtuelle Enderchest öffnen.
+    default: true
+  servertoolkit.echest.double:
+    description: Erhält 54 statt 27 Enderchest-Slots.
+    default: op
+  servertoolkit.trash.use:
+    description: Darf den Papierkorb verwenden.
+    default: true
