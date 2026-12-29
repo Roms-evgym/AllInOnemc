@@ -51,6 +51,7 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
     private SubcommandDialogManager subcommandDialogManager;
     private AuthManager authManager;
     private ReplayManager replayManager;
+    private ReportAtlasGuiManager reportAtlasGuiManager;
     private CombatStatsManager combatStatsManager;
     private ControlManager controlManager;
     private ChristmasItemsManager christmasItemsManager;
@@ -84,6 +85,7 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
         kitManager = new KitManager(this);
         moderationManager = new ModerationManager(this);
         replayManager = new ReplayManager(this);
+        reportAtlasGuiManager = new ReportAtlasGuiManager(this, replayManager);
         combatStatsManager = new CombatStatsManager(this);
         controlManager = new ControlManager(this);
         christmasItemsManager = new ChristmasItemsManager(this);
@@ -179,9 +181,9 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
             }
             case "sign" -> { if (sender instanceof Player p) christmasItemsManager.sign(p); else sender.sendMessage("Nur im Spiel verfügbar."); return true; }
             case "christmasitems", "ci" -> { christmasItemsManager.handle(sender, args); return true; }
-            case "report" -> { replayManager.handleReport(sender, args); return true; }
+            case "report" -> { if (sender instanceof Player p) reportAtlasGuiManager.handleReport(p, args); else replayManager.handleReport(sender, args); return true; }
             case "atlas" -> {
-                if (sender instanceof Player p) replayManager.handleAtlas(p, args);
+                if (sender instanceof Player p) { if (args.length == 0) reportAtlasGuiManager.openAtlas(p); else replayManager.handleAtlas(p, args); }
                 else sender.sendMessage("Dieser Befehl ist nur im Spiel verfügbar.");
                 return true;
             }
