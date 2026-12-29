@@ -45,6 +45,7 @@ final class MissingGuiManager implements Listener {
         mainOption(p,o,"Kopfgeld","bounty",null);
         mainOption(p,o,"Spielzeit","playtime",null);
         mainOption(p,o,"Statistiken","stats",null);
+        mainOption(p,o,"Einstellungen","settings",null);
         mainOption(p,o,"Homes","homes",null);
         mainOption(p,o,"Teleport-Anfrage","tpa",null);
         mainOption(p,o,"Anfrage annehmen","tpaccept",null);
