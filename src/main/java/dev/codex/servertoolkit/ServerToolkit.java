@@ -431,6 +431,7 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
 
     UtilityManager utilityManager() { return utilityManager; }
     VirtualEnderChestManager virtualEnderChestManager() { return virtualEnderChestManager; }
+    SettingsManager settingsManager() { return settingsManager; }
     CombatStatsManager combatStatsManager() { return combatStatsManager; }
     ClanManager clanManager() { return clanManager; }
     EconomyManager economyManager() { return economyManager; }
