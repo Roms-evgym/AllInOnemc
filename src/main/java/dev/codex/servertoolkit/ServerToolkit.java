@@ -30,6 +30,8 @@ import java.util.concurrent.ThreadLocalRandom;
 public final class ServerToolkit extends JavaPlugin implements Listener, CommandExecutor {
     private boolean lobbyMode;
     private boolean lifestealMode;
+    private boolean babyMode;
+    private BabyModeManager babyModeManager;
     private LifestealManager lifestealManager;
     private ClanManager clanManager;
     private ClanDuelManager clanDuelManager;
@@ -70,6 +72,7 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
         String configuredMode = getConfig().getString("mode", "LOBBY");
         lobbyMode = configuredMode.equalsIgnoreCase("LOBBY");
         lifestealMode = configuredMode.equalsIgnoreCase("LIFESTEAL");
+        babyMode = configuredMode.equalsIgnoreCase("BABY");
         authManager = new AuthManager(this);
         getServer().getPluginManager().registerEvents(this, this);
         clanManager = new ClanManager(this);
@@ -96,6 +99,7 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
         reportAtlasGuiManager = new ReportAtlasGuiManager(this, replayManager);
         combatStatsManager = new CombatStatsManager(this);
         if (lifestealMode) lifestealManager = new LifestealManager(this, combatStatsManager);
+        if (babyMode) babyModeManager = new BabyModeManager(this);
         controlManager = new ControlManager(this);
         christmasItemsManager = new ChristmasItemsManager(this);
         sitManager = new SitManager(this);
@@ -103,7 +107,7 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
         WorldSpawnManager worldSpawnManager = new WorldSpawnManager();
         for (String name : new String[]{"spawn", "setspawn", "sethome", "home", "homes", "delhome", "rtp", "clan", "clanduel", "mace",
                 "fly", "god", "invsee", "echest", "ecsee", "trash", "ranks", "rank", "voice", "ah", "order", "orders", "kit",
-                "ban", "punish", "banpreset", "banrank", "banhammer", "vanish", "hub", "lobby", "fakebase", "fakore", "money", "eco", "pay", "sell", "shop", "tpa", "tpahere", "tpaccept", "tpdeny", "code", "setcode", "menu", "bounty", "playtime", "sit", "lag", "crash", "nick", "unnick", "prank", "sudo", "control", "register", "login", "logout", "report", "atlas", "stats", "sign", "christmasitems", "ci", "settings", "sync", "hearts"}) {
+                "ban", "punish", "banpreset", "banrank", "banhammer", "vanish", "hub", "lobby", "fakebase", "fakore", "money", "eco", "pay", "sell", "shop", "tpa", "tpahere", "tpaccept", "tpdeny", "code", "setcode", "menu", "bounty", "playtime", "sit", "lag", "crash", "nick", "unnick", "prank", "sudo", "control", "register", "login", "logout", "report", "atlas", "stats", "sign", "christmasitems", "ci", "settings", "sync", "hearts", "baby"}) {
             registerCommandBridge(name, List.of(), (sender, args) -> {
                 if (name.equals("fakebase") || name.equals("fakore")) worldSpawnManager.onCommand(sender, null, name, args);
                 else onCommand(sender, null, name, args);
@@ -216,6 +220,11 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
             case "hearts" -> {
                 if (sender instanceof Player p && lifestealManager != null) lifestealManager.showHearts(p);
                 else sender.sendMessage(color("&cDieser Befehl ist nur im Lifesteal-Modus verfügbar."));
+                return true;
+            }
+            case "baby" -> {
+                if (babyModeManager != null && sender instanceof Player p) babyModeManager.handleCommand(p, args);
+                else sender.sendMessage(color("&cDieser Befehl ist nur im BABY-Modus verfügbar."));
                 return true;
             }
             case "stats" -> {
@@ -630,6 +639,8 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
 
     boolean isLobbyMode() { return lobbyMode; }
     boolean isLifestealMode() { return lifestealMode; }
+    boolean isBabyMode() { return babyMode; }
+    BabyModeManager babyModeManager() { return babyModeManager; }
     LifestealManager lifestealManager() { return lifestealManager; }
     Location loadSpawn() { return loadLocation("spawn"); }
 
