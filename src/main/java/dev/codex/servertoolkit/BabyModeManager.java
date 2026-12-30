@@ -36,6 +36,7 @@ import java.util.UUID;
 public final class BabyModeManager implements Listener {
     private enum Role { BABY, ADULT, SPECTATOR }
     private final ServerToolkit plugin;
+    private final BabyWorldGenerator worldGenerator;
     private final NamespacedKey machineKey;
     private final NamespacedKey machineDisplayKey;
     private final Map<UUID, Role> roles = new HashMap<>();
@@ -50,6 +51,8 @@ public final class BabyModeManager implements Listener {
 
     public BabyModeManager(ServerToolkit plugin) {
         this.plugin = plugin;
+        this.worldGenerator = new BabyWorldGenerator(plugin);
+        this.worldGenerator.generateIfNeeded();
         this.machineKey = new NamespacedKey(plugin, "baby_washing_machine");
         this.machineDisplayKey = new NamespacedKey(plugin, "baby_machine_display");
         Bukkit.getPluginManager().registerEvents(this, plugin);
@@ -65,6 +68,7 @@ public final class BabyModeManager implements Listener {
             if (player == null || !player.isOnline()) return;
             if (running || roundStarted) {
                 roles.put(playerId, Role.SPECTATOR);
+                teleportArena(player);
                 makeSpectator(player);
                 player.sendMessage(color("&eDie Runde läuft bereits. Du schaust als Spectator zu."));
             } else {
@@ -81,11 +85,14 @@ public final class BabyModeManager implements Listener {
         Player player = event.getPlayer();
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
             if (!player.isOnline()) return;
-            teleportLobby(player);
             if (roundStarted) {
+                teleportArena(player);
                 roles.put(player.getUniqueId(), Role.SPECTATOR);
                 makeSpectator(player);
                 player.sendMessage(color("&eDie Runde läuft bereits. Du schaust als Spectator zu."));
+            } else {
+                teleportLobby(player);
+                openRoleMenu(player);
             }
         }, 2L);
     }
@@ -98,14 +105,15 @@ public final class BabyModeManager implements Listener {
     }
 
     private void teleportLobby(Player player) {
-        String worldName = plugin.getConfig().getString("baby.lobby-world", "");
-        World world = worldName.isBlank() ? player.getWorld() : Bukkit.getWorld(worldName);
-        if (world == null) world = player.getWorld();
-        player.teleport(world.getSpawnLocation());
+        player.teleport(worldGenerator.lobbySpawn());
         player.setGameMode(GameMode.ADVENTURE);
         player.setHealth(Math.max(1.0, player.getMaxHealth()));
         player.setFoodLevel(20);
         player.setSaturation(20f);
+    }
+
+    private void teleportArena(Player player) {
+        player.teleport(worldGenerator.arenaSpawn());
     }
 
     public void reopenRoleMenu(Player player) {
@@ -196,6 +204,7 @@ public final class BabyModeManager implements Listener {
         secondsLeft = Math.max(30, plugin.getConfig().getInt("baby.round-seconds", 180));
         for (Player player : Bukkit.getOnlinePlayers()) {
             Role role = roles.get(player.getUniqueId());
+            if (role == Role.BABY || role == Role.ADULT) teleportArena(player);
             if (role == Role.BABY) {
                 player.setGameMode(GameMode.SURVIVAL);
                 player.setHealth(player.getMaxHealth());
@@ -232,7 +241,7 @@ public final class BabyModeManager implements Listener {
 
     @EventHandler public void onRespawn(PlayerRespawnEvent event) {
         if (!plugin.isBabyMode() || !roundStarted) return;
-        event.setRespawnLocation(event.getPlayer().getWorld().getSpawnLocation());
+        event.setRespawnLocation(worldGenerator.arenaSpawn());
         Bukkit.getScheduler().runTaskLater(plugin, () -> makeSpectator(event.getPlayer()), 1L);
     }
 
@@ -274,6 +283,7 @@ public final class BabyModeManager implements Listener {
     }
 
     private void makeSpectator(Player player) {
+        if (roundStarted && !player.getWorld().equals(worldGenerator.arenaWorld())) player.teleport(worldGenerator.arenaSpawn());
         player.setGameMode(GameMode.SPECTATOR);
         Player target = Bukkit.getOnlinePlayers().stream().filter(p -> p != player && (roles.get(p.getUniqueId()) == Role.BABY || roles.get(p.getUniqueId()) == Role.ADULT)
                 && !eliminated.contains(p.getUniqueId())).findFirst().orElse(null);
