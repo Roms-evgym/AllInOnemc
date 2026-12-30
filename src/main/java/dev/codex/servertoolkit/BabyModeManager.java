@@ -13,6 +13,9 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.PlayerDeathEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.potion.PotionEffect;
+import org.bukkit.potion.PotionEffectType;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.player.PlayerInteractAtEntityEvent;
 import org.bukkit.event.player.PlayerInteractEvent;
@@ -41,6 +44,8 @@ public final class BabyModeManager implements Listener {
     private final NamespacedKey machineDisplayKey;
     private final Map<UUID, Role> roles = new HashMap<>();
     private final Set<UUID> eliminated = new HashSet<>();
+    private final Map<UUID, Integer> dyingTasks = new HashMap<>();
+    private final Map<UUID, Integer> dyingSeconds = new HashMap<>();
     private final Map<UUID, UUID> machines = new HashMap<>();
     private int maxPlayers = 8;
     private String roomId = "default";
@@ -101,6 +106,9 @@ public final class BabyModeManager implements Listener {
         if (!plugin.isBabyMode()) return;
         roles.remove(event.getPlayer().getUniqueId());
         eliminated.remove(event.getPlayer().getUniqueId());
+        Integer dyingTask = dyingTasks.remove(event.getPlayer().getUniqueId());
+        if (dyingTask != null) Bukkit.getScheduler().cancelTask(dyingTask);
+        dyingSeconds.remove(event.getPlayer().getUniqueId());
         checkResult();
     }
 
@@ -211,7 +219,7 @@ public final class BabyModeManager implements Listener {
                 giveWashingMachine(player);
             } else if (role == Role.ADULT) {
                 player.setGameMode(GameMode.SURVIVAL);
-                player.getInventory().addItem(new ItemStack(Material.GOLDEN_APPLE, 8));
+                player.sendMessage(color("&6Rette sterbende Babys mit einem Rechtsklick!"));
             } else makeSpectator(player);
         }
         for (Player player : Bukkit.getOnlinePlayers()) player.sendTitle(color("&d&lBABY!"), color("&7Runde gestartet!"), 10, 50, 10);
@@ -221,6 +229,46 @@ public final class BabyModeManager implements Listener {
             for (Player player : Bukkit.getOnlinePlayers()) player.sendActionBar(color("&dBABY &7| &e" + secondsLeft + "s"));
             if (secondsLeft <= 0) finishRound(true);
         }, 20L, 20L);
+    }
+
+    @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
+    public void onLethalDamage(EntityDamageEvent event) {
+        if (!plugin.isBabyMode() || !roundStarted || roundFinished || !(event.getEntity() instanceof Player baby)) return;
+        if (roles.get(baby.getUniqueId()) != Role.BABY || eliminated.contains(baby.getUniqueId()) || dyingTasks.containsKey(baby.getUniqueId())) return;
+        if (baby.getHealth() - event.getFinalDamage() > 0.0) return;
+        event.setCancelled(true);
+        startDyingCountdown(baby);
+    }
+
+    private void startDyingCountdown(Player baby) {
+        UUID id = baby.getUniqueId();
+        dyingSeconds.put(id, 15);
+        baby.addPotionEffect(new PotionEffect(PotionEffectType.GLOWING, 20 * 16, 0, false, false, true));
+        baby.addPotionEffect(new PotionEffect(PotionEffectType.SLOWNESS, 20 * 16, 10, false, false, false));
+        baby.sendTitle(color("&c&lDU STIRBST!"), color("&eRette dich in 15 Sekunden!"), 0, 30, 5);
+        for (Player adult : Bukkit.getOnlinePlayers()) if (roles.get(adult.getUniqueId()) == Role.ADULT)
+            adult.sendMessage(color("&cEin Baby ist in Gefahr! Es leuchtet durch Wände. Rechtsklick zum Retten!"));
+        int task = Bukkit.getScheduler().scheduleSyncRepeatingTask(plugin, () -> {
+            if (!baby.isOnline() || roundFinished || !dyingSeconds.containsKey(id)) { clearDying(id); return; }
+            int left = dyingSeconds.get(id);
+            baby.sendActionBar(color("&cDu stirbst in &e" + left + "s &c!"));
+            if (left <= 0) {
+                clearDying(id);
+                eliminated.add(id);
+                baby.sendTitle(color("&4&lGESTORBEN"), color("&7Du bist ausgeschieden."), 5, 35, 10);
+                makeSpectator(baby);
+                checkResult();
+            } else dyingSeconds.put(id, left - 1);
+        }, 0L, 20L);
+        dyingTasks.put(id, task);
+    }
+
+    private void clearDying(UUID id) {
+        Integer task = dyingTasks.remove(id);
+        if (task != null) Bukkit.getScheduler().cancelTask(task);
+        dyingSeconds.remove(id);
+        Player player = Bukkit.getPlayer(id);
+        if (player != null) { player.removePotionEffect(PotionEffectType.GLOWING); player.removePotionEffect(PotionEffectType.SLOWNESS); }
     }
 
     @EventHandler(priority = EventPriority.HIGHEST)
@@ -276,6 +324,7 @@ public final class BabyModeManager implements Listener {
             plugin.networkSyncManager().publishBabyFinished(carrier, roomId);
         roles.clear();
         eliminated.clear();
+        for (UUID id : new HashSet<>(dyingTasks.keySet())) clearDying(id);
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
             roundFinished = false;
             for (Player player : Bukkit.getOnlinePlayers()) openRoleMenu(player);
@@ -343,15 +392,14 @@ public final class BabyModeManager implements Listener {
         Player player = event.getPlayer();
         if (event.getRightClicked() instanceof Player baby) {
             if (roles.get(player.getUniqueId()) == Role.ADULT && roles.get(baby.getUniqueId()) == Role.BABY
-                    && player.getInventory().getItemInMainHand().getType() == Material.GOLDEN_APPLE
-                    && !eliminated.contains(baby.getUniqueId())) {
+                    && dyingTasks.containsKey(baby.getUniqueId()) && !eliminated.contains(baby.getUniqueId())) {
                 event.setCancelled(true);
-                ItemStack held = player.getInventory().getItemInMainHand();
-                if (held.getAmount() > 1) held.setAmount(held.getAmount() - 1);
-                else player.getInventory().setItemInMainHand(null);
-                baby.setHealth(Math.min(baby.getMaxHealth(), baby.getHealth() + 6.0));
+                clearDying(baby.getUniqueId());
+                baby.setHealth(Math.max(1.0, baby.getMaxHealth() * 0.5));
+                baby.setFireTicks(0);
+                baby.sendTitle(color("&a&lGERETTET!"), color("&7Ein Erwachsener hat dich gerettet."), 5, 35, 10);
+                player.sendMessage(color("&aDu hast " + baby.getName() + " gerettet!"));
                 baby.sendMessage(color("&aDu wurdest gerettet!"));
-                player.sendMessage(color("&aDu hast ein Baby gerettet!"));
             }
             return;
         }
@@ -362,8 +410,10 @@ public final class BabyModeManager implements Listener {
             player.sendMessage(color("&cNur Babys dürfen diese Waschmaschine benutzen."));
             return;
         }
-        Inventory inv = Bukkit.createInventory(null, 9, ChatColor.AQUA + "Waschmaschine");
-        inv.setItem(4, named(Material.WATER_BUCKET, "&b&lWaschgang", "&7Die Waschmaschine läuft..."));
+        Inventory inv = Bukkit.createInventory(null, 27, ChatColor.AQUA + "Waschmaschine");
+        inv.setItem(10, named(Material.WATER_BUCKET, "&b&lWaschgang starten", "&7Startet einen Waschgang."));
+        inv.setItem(13, named(Material.BUBBLE_COLUMN, "&3&lSchleudern", "&7Die Maschine schleudert."));
+        inv.setItem(16, named(Material.WHITE_WOOL, "&f&lWäsche herausnehmen", "&7Klick zum Abholen."));
         player.openInventory(inv);
     }
 
