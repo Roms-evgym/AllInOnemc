@@ -108,6 +108,11 @@ public final class BabyModeManager implements Listener {
         player.setSaturation(20f);
     }
 
+    public void reopenRoleMenu(Player player) {
+        if (roundStarted || roundFinished) { makeSpectator(player); return; }
+        openRoleMenu(player);
+    }
+
     private void openRoleMenu(Player player) {
         Inventory inv = Bukkit.createInventory(new RoleHolder(), 9, ChatColor.DARK_PURPLE + "BABY – Rolle wählen");
         inv.setItem(2, named(Material.TOTEM_OF_UNDYING, "&d&lBABY", "&7Versuche zu sterben!", "&eKlicken zum Auswählen"));
