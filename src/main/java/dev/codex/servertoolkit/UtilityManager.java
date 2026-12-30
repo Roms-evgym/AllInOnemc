@@ -657,7 +657,7 @@ public final class UtilityManager implements CommandExecutor, Listener {
         return snapshot.saveToString();
     }
 
-    void importRankSettings(String yaml) throws IOException {
+    void importRankSettings(String yaml) throws Exception {
         YamlConfiguration snapshot = new YamlConfiguration();
         snapshot.loadFromString(yaml);
         plugin.getConfig().set("ranks", null);
