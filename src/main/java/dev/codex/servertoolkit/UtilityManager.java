@@ -46,6 +46,7 @@ import java.util.TreeSet;
 
 public final class UtilityManager implements CommandExecutor, Listener {
     private final ServerToolkit plugin;
+    private boolean applyingRankSettingsSync;
     private final Set<java.util.UUID> godPlayers = new HashSet<>();
     private final File rankFile;
     private final YamlConfiguration rankData;
@@ -663,6 +664,7 @@ public final class UtilityManager implements CommandExecutor, Listener {
     }
 
     void importRankSettings(String yaml) throws Exception {
+        applyingRankSettingsSync = true;
         YamlConfiguration snapshot = new YamlConfiguration();
         snapshot.loadFromString(yaml);
         plugin.getConfig().set("ranks", null);
@@ -674,10 +676,15 @@ public final class UtilityManager implements CommandExecutor, Listener {
         refreshAllNameplates();
     }
 
+    private void publishRankSettings() {
+        if (!applyingRankSettingsSync && plugin.networkSyncManager() != null)
+            plugin.networkSyncManager().publishShared("ranksettings", exportRankSettings());
+    }
+
     private void saveRanks() {
         try {
             rankData.save(rankFile);
-            if (plugin.networkSyncManager() != null) plugin.networkSyncManager().publishShared("ranksettings", exportRankSettings());
+            // Player rank assignments are synchronized as individual rank records.
         } catch (IOException e) { plugin.getLogger().severe("Konnte ranks.yml nicht speichern: " + e.getMessage()); }
     }
 
