@@ -32,6 +32,7 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
     private boolean lifestealMode;
     private boolean babyMode;
     private BabyModeManager babyModeManager;
+    private ModeNpcManager modeNpcManager;
     private LifestealManager lifestealManager;
     private ClanManager clanManager;
     private ClanDuelManager clanDuelManager;
@@ -103,6 +104,7 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
         combatStatsManager = new CombatStatsManager(this);
         if (lifestealMode) lifestealManager = new LifestealManager(this, combatStatsManager);
         if (babyMode) babyModeManager = new BabyModeManager(this);
+        modeNpcManager = new ModeNpcManager(this);
         controlManager = new ControlManager(this);
         christmasItemsManager = new ChristmasItemsManager(this);
         sitManager = new SitManager(this);
@@ -110,7 +112,7 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
         WorldSpawnManager worldSpawnManager = new WorldSpawnManager();
         for (String name : new String[]{"spawn", "setspawn", "sethome", "home", "homes", "delhome", "rtp", "clan", "clanduel", "mace",
                 "fly", "god", "invsee", "echest", "ecsee", "trash", "ranks", "rank", "voice", "ah", "order", "orders", "kit",
-                "ban", "punish", "banpreset", "banrank", "banhammer", "vanish", "hub", "lobby", "fakebase", "fakore", "money", "eco", "pay", "sell", "shop", "tpa", "tpahere", "tpaccept", "tpdeny", "code", "setcode", "menu", "bounty", "playtime", "sit", "lag", "crash", "nick", "unnick", "prank", "sudo", "control", "register", "login", "logout", "report", "atlas", "stats", "sign", "christmasitems", "ci", "settings", "sync", "hearts", "baby"}) {
+                "ban", "punish", "banpreset", "banrank", "banhammer", "vanish", "hub", "lobby", "fakebase", "fakore", "money", "eco", "pay", "sell", "shop", "tpa", "tpahere", "tpaccept", "tpdeny", "code", "setcode", "menu", "bounty", "playtime", "sit", "lag", "crash", "nick", "unnick", "prank", "sudo", "control", "register", "login", "logout", "report", "atlas", "stats", "sign", "christmasitems", "ci", "settings", "sync", "hearts", "baby", "modenpc"}) {
             registerCommandBridge(name, List.of(), (sender, args) -> {
                 if (name.equals("fakebase") || name.equals("fakore")) worldSpawnManager.onCommand(sender, null, name, args);
                 else onCommand(sender, null, name, args);
@@ -225,6 +227,7 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
                 else sender.sendMessage(color("&cDieser Befehl ist nur im Lifesteal-Modus verfügbar."));
                 return true;
             }
+            case "modenpc" -> { if (sender instanceof Player p) modeNpcManager.handleCommand(p, args); else sender.sendMessage("Nur im Spiel verfügbar."); return true; }
             case "baby" -> {
                 if (babyModeManager != null && sender instanceof Player p) babyModeManager.handleCommand(p, args);
                 else sender.sendMessage(color("&cDieser Befehl ist nur im BABY-Modus verfügbar."));
