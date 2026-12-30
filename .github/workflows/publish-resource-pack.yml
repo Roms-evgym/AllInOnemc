@@ -11,20 +11,23 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: publish-resource-pack
+  cancel-in-progress: false
+
 jobs:
   publish:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
+      - name: Checkout latest main
         uses: actions/checkout@v4
         with:
+          ref: main
           fetch-depth: 0
       - name: Build resource pack ZIP
         run: |
           cd resource-pack
           zip -r ../resource-pack.zip . -x "*.DS_Store"
-      - name: Sync with latest main
-        run: git pull --rebase origin main
       - name: Commit downloadable ZIP
         uses: stefanzweifel/git-auto-commit-action@v5
         with:
