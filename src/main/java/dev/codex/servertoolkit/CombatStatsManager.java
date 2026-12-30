@@ -232,6 +232,14 @@ public final class CombatStatsManager implements Listener {
 
     private void addKill(UUID id, String name) { addCounter(id, name, "kills"); }
     private void addDeath(UUID id, String name) { addCounter(id, name, "deaths"); }
+
+    public void addBabyScore(UUID id, String name, int delta) {
+        if (id == null || delta == 0) return;
+        String path = "players." + id;
+        if (name != null && !name.isBlank()) stats.set(path + ".name", name);
+        stats.set(path + ".baby-score", stats.getInt(path + ".baby-score") + delta);
+        saveStats();
+    }
     private void addCounter(UUID id, String name, String key) {
         String path = "players." + id;
         stats.set(path + ".name", name);
@@ -306,7 +314,8 @@ public final class CombatStatsManager implements Listener {
         String details = "Kills: " + stats.getInt(path + ".kills")
                 + "\nDeaths: " + stats.getInt(path + ".deaths")
                 + "\nPlaytime: " + formatDuration(playtime)
-                + (plugin.isLifestealMode() ? "\nHerzen: " + formatHalfHearts(heartUnits(id)) : "");
+                + (plugin.isLifestealMode() ? "\nHerzen: " + formatHalfHearts(heartUnits(id)) : "")
+                + "\nBabyScore: " + stats.getInt(path + ".baby-score");
         plugin.popupMenuManager().showInfoDialog(viewer, "Stats von " + name, details);
     }
 
