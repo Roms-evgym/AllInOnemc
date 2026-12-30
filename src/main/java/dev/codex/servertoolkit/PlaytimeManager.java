@@ -9,6 +9,10 @@ import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import java.util.Map;
 import java.util.UUID;
+import java.io.File;
+import java.io.IOException;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.YamlConfiguration;
 import java.util.concurrent.ConcurrentHashMap;
 
 /** Counts active playtime and periodically sends increments to the proxy's central store. */
@@ -16,8 +20,19 @@ public final class PlaytimeManager implements Listener {
     private final ServerToolkit plugin;
     private final Map<UUID, Long> totals = new ConcurrentHashMap<>();
     private final Map<UUID, Long> lastFlush = new ConcurrentHashMap<>();
+    private final File file;
+    private final YamlConfiguration data;
     public PlaytimeManager(ServerToolkit plugin) {
         this.plugin = plugin;
+        this.file = new File(plugin.getDataFolder(), "playtime.yml");
+        this.data = YamlConfiguration.loadConfiguration(file);
+        ConfigurationSection stored = data.getConfigurationSection("totals");
+        if (stored != null) {
+            for (String id : stored.getKeys(false)) {
+                try { totals.put(UUID.fromString(id), Math.max(0L, stored.getLong(id))); }
+                catch (IllegalArgumentException ignored) { }
+            }
+        }
         Bukkit.getPluginManager().registerEvents(this, plugin);
         Bukkit.getScheduler().runTaskTimer(plugin, this::flushOnline, 20L, 20L * 30L);
     }
@@ -45,7 +60,9 @@ public final class PlaytimeManager implements Listener {
         if (seconds < 1) return;
         lastFlush.put(uuid, last + seconds * 1000L);
         totals.merge(uuid, seconds, Long::sum);
-        plugin.networkSyncManager().addPlaytime(player, seconds);
+        data.set("totals." + uuid, totals.get(uuid));
+        try { data.save(file); }
+        catch (IOException ex) { plugin.getLogger().warning("Could not save mode-specific playtime: " + ex.getMessage()); }
     }
     public long totalSeconds(UUID uuid) { return Math.max(0L, totals.getOrDefault(uuid, 0L)); }
     public long liveSeconds(Player player) {
