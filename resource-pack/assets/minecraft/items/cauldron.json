@@ -1,1 +1,20 @@
-{"model":{"type":"minecraft:range_dispatch","property":"minecraft:custom_model_data","index":0,"entries":[{"threshold":10004,"model":{"type":"minecraft:model","model":"minecraft:item/baby_bathtub"}}],"fallback":{"type":"minecraft:model","model":"minecraft:item/cauldron"}}}
+{
+  "model": {
+    "type": "minecraft:range_dispatch",
+    "property": "minecraft:custom_model_data",
+    "index": 0,
+    "entries": [
+      {
+        "threshold": 10004,
+        "model": {
+          "type": "minecraft:model",
+          "model": "minecraft:item/baby_bathtub"
+        }
+      }
+    ],
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "minecraft:block/cauldron"
+    }
+  }
+}
