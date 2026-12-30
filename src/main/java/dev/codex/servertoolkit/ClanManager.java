@@ -281,9 +281,19 @@ public final class ClanManager {
         sender.sendMessage(color("&6Clan-Befehle: &f/clan create, invite, accept, leave, disband, info, chat, top"));
     }
 
+    String exportData() { return data.saveToString(); }
+    void importData(String yaml) throws IOException {
+        data.loadFromString(yaml);
+        data.save(file);
+        if (plugin.utilityManager() != null) {
+            for (Player online : Bukkit.getOnlinePlayers()) plugin.utilityManager().refreshPlayerDisplay(online);
+        }
+    }
+
     private void save() {
         try {
             data.save(file);
+            if (plugin.networkSyncManager() != null) plugin.networkSyncManager().publishShared("clan", data.saveToString());
             if (plugin.utilityManager() != null) {
                 for (Player online : Bukkit.getOnlinePlayers()) plugin.utilityManager().refreshPlayerDisplay(online);
             }
