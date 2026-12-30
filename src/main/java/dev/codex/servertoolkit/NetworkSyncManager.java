@@ -59,6 +59,11 @@ public final class NetworkSyncManager implements Listener, PluginMessageListener
         send(carrier, out -> { out.writeUTF("RANK_SET"); out.writeUTF(target.toString()); out.writeUTF(rank); });
     }
 
+    public void publishMoney(Player carrier, UUID target, BigDecimal amount) {
+        if (carrier == null || !carrier.isOnline() || target == null || amount == null || amount.signum() < 0) return;
+        send(carrier, out -> { out.writeUTF("MONEY_SET"); out.writeUTF(target.toString()); out.writeUTF(amount.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString()); });
+    }
+
     public void manualSync(Player player, String type, String source, String target) {
         if (player == null || !player.isOnline()) return;
         send(player, out -> { out.writeUTF("MANUAL_SYNC"); out.writeUTF(type); out.writeUTF(source); out.writeUTF(target); });
