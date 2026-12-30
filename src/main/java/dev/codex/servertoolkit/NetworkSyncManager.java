@@ -322,12 +322,11 @@ public final class NetworkSyncManager implements Listener, PluginMessageListener
             }
             if (!"SYNC".equals(operation)) return;
             UUID uuid = UUID.fromString(in.readUTF()); String rank = in.readUTF();
-            BigDecimal balance = new BigDecimal(in.readUTF()); long playtimeSeconds = in.readLong(); double bounty = in.readDouble();
+            BigDecimal balance = new BigDecimal(in.readUTF()); double bounty = in.readDouble();
             if (!rank.matches("[a-zA-Z0-9_-]{1,32}") || balance.signum() < 0 || balance.scale() > 2
-                    || balance.precision() > 18 || playtimeSeconds < 0 || !Double.isFinite(bounty) || bounty < 0 || in.available() != 0) return;
+                    || balance.precision() > 18 || !Double.isFinite(bounty) || bounty < 0 || in.available() != 0) return;
             plugin.utilityManager().applySyncedRank(uuid, rank);
             plugin.economyManager().applySyncedBalance(uuid, balance);
-            plugin.playtimeManager().applySynced(uuid, playtimeSeconds);
             plugin.bountyManager().applySynced(uuid, bounty);
         } catch (Exception ex) { plugin.getLogger().warning("Rejected invalid network sync packet: " + ex.getMessage()); }
     }
