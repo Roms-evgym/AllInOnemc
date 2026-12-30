@@ -288,10 +288,24 @@ public final class BabyModeManager implements Listener {
     }
 
     @EventHandler public void onMachineUse(PlayerInteractAtEntityEvent event) {
+        Player player = event.getPlayer();
+        if (event.getRightClicked() instanceof Player baby) {
+            if (roles.get(player.getUniqueId()) == Role.ADULT && roles.get(baby.getUniqueId()) == Role.BABY
+                    && player.getInventory().getItemInMainHand().getType() == Material.GOLDEN_APPLE
+                    && !eliminated.contains(baby.getUniqueId())) {
+                event.setCancelled(true);
+                ItemStack held = player.getInventory().getItemInMainHand();
+                if (held.getAmount() > 1) held.setAmount(held.getAmount() - 1);
+                else player.getInventory().setItemInMainHand(null);
+                baby.setHealth(Math.min(baby.getMaxHealth(), baby.getHealth() + 6.0));
+                baby.sendMessage(color("&aDu wurdest gerettet!"));
+                player.sendMessage(color("&aDu hast ein Baby gerettet!"));
+            }
+            return;
+        }
         if (!(event.getRightClicked() instanceof Interaction hitbox)
                 || !hitbox.getPersistentDataContainer().has(machineKey, PersistentDataType.BYTE)) return;
         event.setCancelled(true);
-        Player player = event.getPlayer();
         if (roles.get(player.getUniqueId()) != Role.BABY) {
             player.sendMessage(color("&cNur Babys dürfen diese Waschmaschine benutzen."));
             return;
@@ -300,8 +314,6 @@ public final class BabyModeManager implements Listener {
         inv.setItem(4, named(Material.WATER_BUCKET, "&b&lWaschgang", "&7Die Waschmaschine läuft..."));
         player.openInventory(inv);
     }
-
-    @EventHandler public void onRescue(PlayerInteractAtEntityEvent event, boolean ignored) { }
 
     private String color(String value) { return ChatColor.translateAlternateColorCodes('&', value); }
     private static final class RoleHolder implements InventoryHolder {
