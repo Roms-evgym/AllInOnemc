@@ -52,6 +52,39 @@ public final class NetworkSyncManager implements Listener, PluginMessageListener
         publishState(player);
     }
 
+
+    public void manualSync(Player player, String type, String source, String target) {
+        if (player == null || !player.isOnline()) return;
+        send(player, out -> { out.writeUTF("MANUAL_SYNC"); out.writeUTF(type); out.writeUTF(source); out.writeUTF(target); });
+    }
+
+    public void publishShared(String type, String payload) {
+        if (payload == null || payload.length() > 30000) return;
+        Player carrier = Bukkit.getOnlinePlayers().stream().findFirst().orElse(null);
+        if (carrier == null) return;
+        send(carrier, out -> { out.writeUTF("SHARED_UPDATE"); out.writeUTF(type); out.writeUTF(payload); });
+    }
+
+    private String exportShared(String type) {
+        return switch (type) {
+            case "ranksettings" -> plugin.utilityManager().exportRankSettings();
+            case "codes" -> plugin.redeemCodeManager().exportData();
+            case "clan" -> plugin.clanManager().exportData();
+            case "settings" -> plugin.settingsManager().exportData();
+            default -> null;
+        };
+    }
+
+    private void importShared(String type, String payload) throws Exception {
+        switch (type) {
+            case "ranksettings" -> plugin.utilityManager().importRankSettings(payload);
+            case "codes" -> plugin.redeemCodeManager().importData(payload);
+            case "clan" -> plugin.clanManager().importData(payload);
+            case "settings" -> plugin.settingsManager().importData(payload);
+            default -> throw new IOException("unknown shared data type");
+        }
+    }
+
     public void publish(Player player) {
         if (player == null || !player.isOnline()) return;
         sendPlayerPacket(player, "UPDATE");
@@ -167,6 +200,46 @@ public final class NetworkSyncManager implements Listener, PluginMessageListener
         if (!CHANNEL.equals(channel) || message == null || message.length > 32767) return;
         try (DataInputStream in = new DataInputStream(new ByteArrayInputStream(message))) {
             String operation = in.readUTF();
+
+            if ("SYNC_EXPORT_REQUEST".equals(operation)) {
+                String type = in.readUTF(); String target = in.readUTF();
+                if (in.available() != 0 || !type.matches("ranksettings|codes|clan|settings")
+                        || !target.matches("[A-Za-z0-9_-]{1,32}")) return;
+                String payload = exportShared(type);
+                if (payload == null || payload.length() > 30000) return;
+                send(carrier, out -> { out.writeUTF("SYNC_EXPORT_DATA"); out.writeUTF(type); out.writeUTF(target); out.writeUTF(payload); });
+                return;
+            }
+            if ("SYNC_IMPORT".equals(operation)) {
+                String type = in.readUTF(); String payload = in.readUTF();
+                if (in.available() != 0 || payload.length() > 30000
+                        || !type.matches("ranksettings|codes|clan|settings")) return;
+                importShared(type, payload);
+                carrier.sendMessage("§aSynchronisierte Daten übernommen: §e" + type);
+                return;
+            }
+            if ("SYNC_FIELD".equals(operation)) {
+                String type = in.readUTF(); UUID uuid = UUID.fromString(in.readUTF()); String value = in.readUTF();
+                if (in.available() != 0 || value.length() > 128) return;
+                switch (type) {
+                    case "rank" -> {
+                        if (!value.matches("[a-zA-Z0-9_-]{1,32}")) return;
+                        plugin.utilityManager().applySyncedRank(uuid, value);
+                    }
+                    case "money" -> {
+                        BigDecimal amount = new BigDecimal(value);
+                        if (amount.signum() < 0 || amount.scale() > 2 || amount.precision() > 18) return;
+                        plugin.economyManager().applySyncedBalance(uuid, amount);
+                    }
+                    case "bounty" -> {
+                        double amount = Double.parseDouble(value);
+                        if (!Double.isFinite(amount) || amount < 0) return;
+                        plugin.bountyManager().applySynced(uuid, amount);
+                    }
+                    default -> { return; }
+                }
+                return;
+            }
             if ("STATE_DATA".equals(operation)) {
                 UUID targetId = UUID.fromString(in.readUTF());
                 String payload = in.readUTF();
