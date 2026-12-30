@@ -9,6 +9,7 @@ import org.bukkit.WorldCreator;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.NamespacedKey;
 import org.bukkit.entity.ItemDisplay;
+import org.bukkit.entity.Interaction;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
@@ -188,6 +189,19 @@ public final class BabyWorldGenerator {
         display.setInvulnerable(true);
         display.setPersistent(true);
         display.getPersistentDataContainer().set(marker, PersistentDataType.BYTE, (byte) 1);
+
+        // Unsichtbare Klickfläche: die Baby-Geräte lassen sich auch direkt in der Arena benutzen.
+        NamespacedKey machineKey = new NamespacedKey(plugin, "baby_washing_machine");
+        NamespacedKey displayKey = new NamespacedKey(plugin, "baby_machine_display");
+        Location hitboxLocation = new Location(arena, x + 0.5, y, z + 0.5);
+        Interaction hitbox = arena.spawn(hitboxLocation, Interaction.class);
+        hitbox.setInteractionWidth(0.95f);
+        hitbox.setInteractionHeight(1.0f);
+        hitbox.setResponsive(true);
+        hitbox.setPersistent(true);
+        hitbox.getPersistentDataContainer().set(marker, PersistentDataType.BYTE, (byte) 1);
+        hitbox.getPersistentDataContainer().set(machineKey, PersistentDataType.BYTE, (byte) 1);
+        hitbox.getPersistentDataContainer().set(displayKey, PersistentDataType.STRING, display.getUniqueId().toString());
     }
 
     private void buildVillaShell(int x, int z, int width, int depth, int floorY) {
