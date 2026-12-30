@@ -8,13 +8,13 @@
         "threshold": 10001,
         "model": {
           "type": "minecraft:model",
-          "model": "minecraft:item/washing_machine"
+          "model": "minecraft:item/baby_washing_machine"
         }
       }
     ],
     "fallback": {
       "type": "minecraft:model",
-      "model": "minecraft:item/dispenser"
+      "model": "minecraft:block/dispenser"
     }
   }
 }
