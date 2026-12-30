@@ -197,8 +197,7 @@ scoreboard:
   enabled: true
   title: "&6&lAllInOne Survival"
 
-# Öffentliche HTTPS-Direktadresse zur ZIP-Datei des Weihnachts-Resource-Packs.
-# SHA-1 wird nach dem Hochladen der ZIP eingetragen (40 Hex-Zeichen).
+# Das Resource-Pack wird per GitHub Pages über HTTPS ausgeliefert.
 resource-pack:
-  url: ""
+  url: "https://roms-evgym.github.io/AllInOnemc/resource-pack.zip"
   sha1: ""
