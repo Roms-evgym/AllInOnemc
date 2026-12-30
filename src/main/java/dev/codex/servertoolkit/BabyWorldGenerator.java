@@ -7,6 +7,11 @@ import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.WorldCreator;
 import org.bukkit.plugin.java.JavaPlugin;
+import org.bukkit.NamespacedKey;
+import org.bukkit.entity.ItemDisplay;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.persistence.PersistentDataType;
 
 public final class BabyWorldGenerator {
     private final JavaPlugin plugin;
@@ -31,13 +36,14 @@ public final class BabyWorldGenerator {
         arena.setGameRule(GameRule.DO_DAYLIGHT_CYCLE, false);
         arena.setGameRule(GameRule.DO_WEATHER_CYCLE, false);
         arena.setTime(6000L);
-        if (plugin.getConfig().getInt("baby.map-version", 0) < 2) {
+        if (plugin.getConfig().getInt("baby.map-version", 0) < 3) {
             buildEndLobby();
             buildLuxuryVilla();
+            placeBabyFurniture();
             plugin.getConfig().set("baby.map-generated", true);
-            plugin.getConfig().set("baby.map-version", 2);
+            plugin.getConfig().set("baby.map-version", 3);
             plugin.saveConfig();
-            plugin.getLogger().info("BABY-Luxusvilla mit Pool wurde generiert.");
+            plugin.getLogger().info("BABY-Luxusvilla mit Pool und sechs texturierten Baby-Blöcken wurde generiert.");
         }
     }
 
@@ -152,6 +158,36 @@ public final class BabyWorldGenerator {
         fill(arena, 41, y + 1, 38, 45, y + 1, 52, Material.RED_CONCRETE);
         for (int x = -65; x <= 65; x += 5) arena.getBlockAt(x, y + 2, 67).setType(Material.LANTERN, false);
         arena.setSpawnLocation(arenaSpawn());
+    }
+
+
+    /** Platziert die sechs Baby-Möbel als 3D-Blockmodelle in der generierten BABY-Arena. */
+    private void placeBabyFurniture() {
+        NamespacedKey marker = new NamespacedKey(plugin, "baby_worldgen_furniture");
+        arena.getEntities().stream()
+                .filter(entity -> entity.getPersistentDataContainer().has(marker, PersistentDataType.BYTE))
+                .forEach(org.bukkit.entity.Entity::remove);
+        placeBabyBlock(marker, Material.DISPENSER, 10001, 35, 79, -20);
+        placeBabyBlock(marker, Material.IRON_BLOCK, 10002, 44, 79, -20);
+        placeBabyBlock(marker, Material.WHITE_BED, 10003, 12, 87, -12);
+        placeBabyBlock(marker, Material.CAULDRON, 10004, -62, 79, 28);
+        placeBabyBlock(marker, Material.JUKEBOX, 10005, 38, 79, 44);
+        placeBabyBlock(marker, Material.SLIME_BLOCK, 10006, 49, 79, 44);
+    }
+
+    private void placeBabyBlock(NamespacedKey marker, Material base, int modelData, int x, int y, int z) {
+        arena.getBlockAt(x, y, z).setType(Material.BARRIER, false);
+        ItemStack stack = new ItemStack(base);
+        ItemMeta meta = stack.getItemMeta();
+        meta.setCustomModelData(modelData);
+        stack.setItemMeta(meta);
+        Location center = new Location(arena, x + 0.5, y + 0.5, z + 0.5);
+        ItemDisplay display = arena.spawn(center, ItemDisplay.class);
+        display.setItemDisplayTransform(ItemDisplay.ItemDisplayTransform.FIXED);
+        display.setItemStack(stack);
+        display.setInvulnerable(true);
+        display.setPersistent(true);
+        display.getPersistentDataContainer().set(marker, PersistentDataType.BYTE, (byte) 1);
     }
 
     private void buildVillaShell(int x, int z, int width, int depth, int floorY) {

@@ -84,7 +84,13 @@ public final class ChristmasItemsManager implements Listener {
             "assets/minecraft/textures/item/baby_crib.png",
             "assets/minecraft/textures/item/baby_bathtub.png",
             "assets/minecraft/textures/item/baby_toybox.png",
-            "assets/minecraft/textures/item/baby_bouncer.png"
+            "assets/minecraft/textures/item/baby_bouncer.png",
+            "assets/minecraft/textures/block/baby_washing_machine.png",
+            "assets/minecraft/textures/block/baby_fridge.png",
+            "assets/minecraft/textures/block/baby_crib.png",
+            "assets/minecraft/textures/block/baby_bathtub.png",
+            "assets/minecraft/textures/block/baby_toybox.png",
+            "assets/minecraft/textures/block/baby_bouncer.png"
         };
         try {
             Path output = plugin.getDataFolder().toPath().resolve("christmas-resource-pack.zip");
