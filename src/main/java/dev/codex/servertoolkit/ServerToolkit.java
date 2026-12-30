@@ -200,10 +200,10 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
             case "sync" -> {
                 if (!(sender instanceof Player p)) { sender.sendMessage("Sync muss von einem Spieler auf dem Quellserver ausgeführt werden."); return true; }
                 if (!p.hasPermission("servertoolkit.sync") && !p.isOp()) { p.sendMessage(color("&cDafür hast du keine Rechte.")); return true; }
-                if (args.length != 3) { p.sendMessage(color("&eNutzung: /sync <rank|ranksettings|codes|clan|settings|money|bounty> <Quellserver> <Zielserver>")); return true; }
+                if (args.length != 3) { p.sendMessage(color("&eNutzung: /sync <rank|ranksettings|codes|clan|settings|money|bounty|stats> <Quellserver> <Zielserver>")); return true; }
                 String type = args[0].toLowerCase(Locale.ROOT);
-                if (!List.of("rank", "ranksettings", "codes", "clan", "settings", "money", "bounty").contains(type)) {
-                    p.sendMessage(color("&cUngültiger Datentyp. Erlaubt: rank, ranksettings, codes, clan, settings, money, bounty.")); return true;
+                if (!List.of("rank", "ranksettings", "codes", "clan", "settings", "money", "bounty", "stats").contains(type)) {
+                    p.sendMessage(color("&cUngültiger Datentyp. Erlaubt: rank, ranksettings, codes, clan, settings, money, bounty, stats.")); return true;
                 }
                 if (!args[1].matches("[A-Za-z0-9_-]{1,32}") || !args[2].matches("[A-Za-z0-9_-]{1,32}")) {
                     p.sendMessage(color("&cServernamen dürfen nur Buchstaben, Zahlen, _ und - enthalten.")); return true;
