@@ -39,6 +39,9 @@ commands:
   baby:
     description: BABY-Modus Rollen- und Rundensteuerung.
     usage: /baby [role|start]
+  modenpc:
+    description: Erstellt und verwaltet Mode-NPCs mit Rangrechten.
+    usage: /modenpc <create|edit|remove|list|setname|setpermission|addaction|clearactions>
   report:
     description: Sichert die letzten zehn Minuten eines Spielers als Cheat-Report.
     usage: /report [gui|preset|<Spieler> [Grund]]
@@ -223,6 +226,9 @@ permissions:
     default: true
   servertoolkit.baby.admin:
     description: Darf BABY-Runden administrativ starten.
+    default: op
+  servertoolkit.npc.manage:
+    description: Darf Mode-NPCs erstellen, bearbeiten und löschen.
     default: op
   servertoolkit.sync:
     description: Darf ausgewählte Daten zwischen Netzwerkservern synchronisieren.
