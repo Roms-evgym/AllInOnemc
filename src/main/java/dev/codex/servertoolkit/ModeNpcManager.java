@@ -56,6 +56,14 @@ public final class ModeNpcManager implements Listener {
                 UUID uuid = UUID.fromString(id);
                 Entity entity = Bukkit.getEntity(uuid);
                 if (entity instanceof Villager villager) configure(villager, id);
+                else {
+                    Location location = new Location(world,
+                            data.getDouble("npcs." + id + ".x"),
+                            data.getDouble("npcs." + id + ".y"),
+                            data.getDouble("npcs." + id + ".z"));
+                    Villager villager = (Villager) world.spawnEntity(location, EntityType.VILLAGER);
+                    configure(villager, id);
+                }
             } catch (IllegalArgumentException ignored) { }
         }
     }
@@ -64,6 +72,10 @@ public final class ModeNpcManager implements Listener {
         if (args.length == 0 || args[0].equalsIgnoreCase("help")) {
             player.sendMessage(color("&6/modenpc create <modus> &7- NPC an deiner Position erstellen"));
             player.sendMessage(color("&6/modenpc edit <id> &7- NPC-Menü und Rangrecht bearbeiten"));
+            player.sendMessage(color("&6/modenpc setname <id> <Name> &7- Name ändern"));
+            player.sendMessage(color("&6/modenpc setpermission <id> <Permission> &7- Editier-Rang setzen"));
+            player.sendMessage(color("&6/modenpc addaction <id> <Titel> <Befehl> <Permission|-> &7- Menüpunkt hinzufügen"));
+            player.sendMessage(color("&6/modenpc clearactions <id> &7- Menü leeren"));
             player.sendMessage(color("&6/modenpc remove <id> &7- NPC entfernen"));
             player.sendMessage(color("&6/modenpc list &7- NPC-IDs anzeigen"));
             return;
@@ -114,6 +126,45 @@ public final class ModeNpcManager implements Listener {
         }
         if (args[0].equalsIgnoreCase("edit") && args.length >= 2) {
             openEditor(player, args[1]);
+            return;
+        }
+        if (args[0].equalsIgnoreCase("setname") && args.length >= 3) {
+            ConfigurationSection npc = data.getConfigurationSection("npcs." + args[1]);
+            if (npc == null) { player.sendMessage(color("&cNPC nicht gefunden.")); return; }
+            String permission = npc.getString("edit-permission", "servertoolkit.npc.manage");
+            if (!player.hasPermission(permission)) { player.sendMessage(color("&cDir fehlt: " + permission)); return; }
+            String name = String.join(" ", java.util.Arrays.copyOfRange(args, 2, args.length));
+            npc.set("name", name);
+            refreshNpc(args[1]); save();
+            player.sendMessage(color("&aNPC-Name aktualisiert."));
+            return;
+        }
+        if (args[0].equalsIgnoreCase("setpermission") && args.length == 3) {
+            ConfigurationSection npc = data.getConfigurationSection("npcs." + args[1]);
+            if (npc == null) { player.sendMessage(color("&cNPC nicht gefunden.")); return; }
+            if (!player.hasPermission("servertoolkit.npc.manage")) { player.sendMessage(color("&cKeine Rechte.")); return; }
+            npc.set("edit-permission", args[2]); save();
+            player.sendMessage(color("&aEditier-Rangrecht gesetzt: " + args[2]));
+            return;
+        }
+        if (args[0].equalsIgnoreCase("addaction") && args.length >= 5) {
+            ConfigurationSection npc = data.getConfigurationSection("npcs." + args[1]);
+            if (npc == null) { player.sendMessage(color("&cNPC nicht gefunden.")); return; }
+            String permission = npc.getString("edit-permission", "servertoolkit.npc.manage");
+            if (!player.hasPermission(permission)) { player.sendMessage(color("&cDir fehlt: " + permission)); return; }
+            List<String> actions = npc.getStringList("actions");
+            actions.add(args[2] + "|" + args[3] + "|" + args[4]);
+            npc.set("actions", actions); save();
+            player.sendMessage(color("&aMenü-Aktion hinzugefügt."));
+            return;
+        }
+        if (args[0].equalsIgnoreCase("clearactions") && args.length == 2) {
+            ConfigurationSection npc = data.getConfigurationSection("npcs." + args[1]);
+            if (npc == null) { player.sendMessage(color("&cNPC nicht gefunden.")); return; }
+            String permission = npc.getString("edit-permission", "servertoolkit.npc.manage");
+            if (!player.hasPermission(permission)) { player.sendMessage(color("&cDir fehlt: " + permission)); return; }
+            npc.set("actions", new ArrayList<String>()); save();
+            player.sendMessage(color("&aMenü geleert."));
             return;
         }
         player.sendMessage(color("&cUngültiger Befehl. /modenpc help"));
@@ -175,6 +226,15 @@ public final class ModeNpcManager implements Listener {
         }
         player.closeInventory();
         if (!command.isBlank()) player.performCommand(command.startsWith("/") ? command.substring(1) : command);
+    }
+
+    private void refreshNpc(String id) {
+        ConfigurationSection npc = data.getConfigurationSection("npcs." + id);
+        if (npc == null) return;
+        try {
+            Entity entity = Bukkit.getEntity(UUID.fromString(npc.getString("entity", "")));
+            if (entity instanceof Villager villager) configure(villager, id);
+        } catch (IllegalArgumentException ignored) { }
     }
 
     private void configure(Villager villager, String id) {
