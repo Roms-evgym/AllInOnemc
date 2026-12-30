@@ -38,7 +38,7 @@ public final class NetworkSyncManager implements Listener, PluginMessageListener
             Player player = event.getPlayer();
             if (!player.isOnline()) return;
             sendHello(player);
-            send(player, out -> { out.writeUTF("STATE_REQUEST"); out.writeUTF(player.getUniqueId().toString()); });
+            send(player, out -> { out.writeUTF("STATE_REQUEST"); out.writeUTF(player.getUniqueId().toString()); out.writeUTF(plugin.isLobbyMode() ? "lobby" : "survival"); });
             publishAllShared();
         }, 40L);
     }
@@ -161,7 +161,6 @@ public final class NetworkSyncManager implements Listener, PluginMessageListener
                 out.writeInt(player.getLevel()); out.writeFloat(player.getExp()); out.writeInt(player.getTotalExperience());
                 out.writeInt(player.getFoodLevel()); out.writeFloat(player.getSaturation());
                 out.writeDouble(player.getHealth());
-                for (boolean setting : plugin.settingsManager().snapshot(player.getUniqueId())) out.writeBoolean(setting);
             }
             byte[] compressed = raw.toByteArray();
             if (compressed.length > MAX_STATE_BYTES) {
@@ -169,7 +168,7 @@ public final class NetworkSyncManager implements Listener, PluginMessageListener
                 return;
             }
             String encoded = Base64.getEncoder().encodeToString(compressed);
-            send(player, out -> { out.writeUTF("STATE_SET"); out.writeUTF(player.getUniqueId().toString()); out.writeUTF(encoded); });
+            send(player, out -> { out.writeUTF("STATE_SET"); out.writeUTF(player.getUniqueId().toString()); out.writeUTF(plugin.isLobbyMode() ? "lobby" : "survival"); out.writeUTF(encoded); });
         } catch (Exception ex) {
             plugin.getLogger().warning("Could not serialize cross-server state for " + player.getName() + ": " + ex.getMessage());
         }
@@ -189,7 +188,6 @@ public final class NetworkSyncManager implements Listener, PluginMessageListener
             float yaw = in.readFloat(), pitch = in.readFloat();
             int level = in.readInt(); float exp = in.readFloat(); int totalExp = in.readInt();
             int food = in.readInt(); float saturation = in.readFloat(); double health = in.readDouble();
-            boolean[] settings = new boolean[]{in.readBoolean(), in.readBoolean(), in.readBoolean(), in.readBoolean(), in.readBoolean(), in.readBoolean()};
             if (in.available() != 0 || storage.length > 41 || armor.length > 4 || ender.length > 27 || virtualEnder.length > 54
                     || !Float.isFinite(exp) || exp < 0 || exp > 1 || food < 0 || food > 20
                     || !Double.isFinite(health) || health <= 0) throw new IOException("invalid state fields");
@@ -198,7 +196,6 @@ public final class NetworkSyncManager implements Listener, PluginMessageListener
             player.getInventory().setItemInOffHand(offhand);
             player.getEnderChest().setContents(ender);
             plugin.virtualEnderChestManager().setContents(player.getUniqueId(), virtualEnder);
-            plugin.settingsManager().applySnapshot(player.getUniqueId(), settings);
             player.setLevel(Math.max(0, level)); player.setExp(exp); player.setTotalExperience(Math.max(0, totalExp));
             player.setFoodLevel(food); player.setSaturation(Math.max(0, saturation));
             player.setHealth(Math.min(player.getMaxHealth(), health));
