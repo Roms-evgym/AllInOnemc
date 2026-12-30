@@ -98,6 +98,15 @@ public final class PlayerFeaturesManager implements CommandExecutor, Listener {
         return true;
     }
 
+
+    private String shopItemsPath() {
+        return plugin.isLifestealMode() ? "lifesteal.shop.items" : "shop.items";
+    }
+
+    private String sellPricesPath() {
+        return plugin.isLifestealMode() ? "lifesteal.sell-prices" : "sell-prices";
+    }
+
     private void openShop(Player player) { openShop(player, 0, "name", ""); }
 
     private void openShop(Player player, int page, String sort, String query) {
@@ -106,27 +115,27 @@ public final class PlayerFeaturesManager implements CommandExecutor, Listener {
                 && !player.hasPermission("servertoolkit.combat.bypass")) {
             player.closeInventory(); player.sendMessage(color("&cDu kannst den Shop während eines Kampfes nicht öffnen.")); return;
         }
-        ConfigurationSection items = plugin.getConfig().getConfigurationSection("shop.items");
+        ConfigurationSection items = plugin.getConfig().getConfigurationSection(shopItemsPath());
         ShopHolder holder = new ShopHolder(); holder.page = Math.max(0, page); holder.sort = sort; holder.query = query;
-        Inventory inventory = Bukkit.createInventory(holder, 54, color("&6&lServer-Shop"));
+        Inventory inventory = Bukkit.createInventory(holder, 54, color(plugin.isLifestealMode() ? "&c&lLifesteal-Shop" : "&6&lServer-Shop"));
         holder.inventory = inventory;
         List<String> ids = new ArrayList<>();
         if (items != null) for (String id : items.getKeys(false)) {
             Material material = Material.matchMaterial(id);
-            double price = plugin.getConfig().getDouble("shop.items." + id + ".price", -1);
+            double price = plugin.getConfig().getDouble(shopItemsPath() + "." + id + ".price", -1);
             if (material == null || !material.isItem() || material.isAir() || price <= 0) continue;
             if (!(pretty(id) + " " + id).toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT))) continue;
             ids.add(id);
         }
-        if ("price_low".equals(sort)) ids.sort(java.util.Comparator.comparingDouble(id -> plugin.getConfig().getDouble("shop.items." + id + ".price")));
-        else if ("price_high".equals(sort)) ids.sort(java.util.Comparator.comparingDouble((String id) -> plugin.getConfig().getDouble("shop.items." + id + ".price")).reversed());
+        if ("price_low".equals(sort)) ids.sort(java.util.Comparator.comparingDouble(id -> plugin.getConfig().getDouble(shopItemsPath() + "." + id + ".price")));
+        else if ("price_high".equals(sort)) ids.sort(java.util.Comparator.comparingDouble((String id) -> plugin.getConfig().getDouble(shopItemsPath() + "." + id + ".price")).reversed());
         else ids.sort(String.CASE_INSENSITIVE_ORDER);
         int pages = Math.max(1, (ids.size() + 44) / 45); holder.page = Math.min(holder.page, pages - 1);
         int start = holder.page * 45;
         for (int index = start; index < Math.min(ids.size(), start + 45); index++) {
             String id = ids.get(index); Material material = Material.matchMaterial(id);
-            double price = plugin.getConfig().getDouble("shop.items." + id + ".price", -1);
-            int amount = Math.max(1, Math.min(64, plugin.getConfig().getInt("shop.items." + id + ".amount", 1)));
+            double price = plugin.getConfig().getDouble(shopItemsPath() + "." + id + ".price", -1);
+            int amount = Math.max(1, Math.min(64, plugin.getConfig().getInt(shopItemsPath() + "." + id + ".amount", 1)));
             ItemStack display = new ItemStack(material, amount); ItemMeta meta = display.getItemMeta();
             meta.setDisplayName(color("&e" + pretty(id)));
             meta.setLore(List.of(color("&7Preis: &6" + price + " Coins"), color("&aKlicken zum Kaufen")));
@@ -155,7 +164,7 @@ public final class PlayerFeaturesManager implements CommandExecutor, Listener {
     }
 
     private void buy(Player player, String id) {
-        String path = "shop.items." + id;
+        String path = shopItemsPath() + "." + id;
         Material material = Material.matchMaterial(id);
         double price = plugin.getConfig().getDouble(path + ".price", -1);
         int amount = Math.max(1, Math.min(64, plugin.getConfig().getInt(path + ".amount", 1)));
@@ -202,7 +211,7 @@ public final class PlayerFeaturesManager implements CommandExecutor, Listener {
         for (int source = 0; source < player.getInventory().getStorageContents().length && slot < 45; source++) {
             ItemStack stack = player.getInventory().getItem(source);
             if (stack == null || stack.getType().isAir()) continue;
-            double unit = plugin.getConfig().getDouble("sell-prices." + stack.getType().name(), -1);
+            double unit = plugin.getConfig().getDouble(sellPricesPath() + "." + stack.getType().name(), -1);
             if (unit <= 0) continue;
             double stackValue = unit * stack.getAmount();
             totalValue += stackValue;
@@ -320,7 +329,7 @@ public final class PlayerFeaturesManager implements CommandExecutor, Listener {
         if (mode.equals("hand")) {
             ItemStack hand = player.getInventory().getItemInMainHand();
             if (hand.getType().isAir()) { player.sendMessage(color("&cHalte zuerst einen Gegenstand in der Haupthand.")); return; }
-            double unitPrice = plugin.getConfig().getDouble("sell-prices." + hand.getType().name(), -1);
+            double unitPrice = plugin.getConfig().getDouble(sellPricesPath() + "." + hand.getType().name(), -1);
             if (unitPrice <= 0) { player.sendMessage(color("&cDieser Gegenstand kann nicht verkauft werden.")); return; }
             int amount = hand.getAmount();
             double total = unitPrice * amount;
