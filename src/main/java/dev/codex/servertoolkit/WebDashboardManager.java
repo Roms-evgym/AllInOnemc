@@ -27,6 +27,8 @@ public final class WebDashboardManager {
     private volatile String publicUrl = "";
     private final Map<String, Long> pendingCodes = new ConcurrentHashMap<>();
     private final Map<String, Long> sessions = new ConcurrentHashMap<>();
+    private final Map<String, Integer> exchangeFailures = new ConcurrentHashMap<>();
+    private final Map<String, Long> exchangeBlockedUntil = new ConcurrentHashMap<>();
 
     public String issueCode(Player player) {
         if (!player.hasPermission("servertoolkit.webadmin")) return null;
@@ -106,12 +108,26 @@ public final class WebDashboardManager {
         }
         if (path.equals("/api/exchange") && exchange.getRequestMethod().equals("POST")) {
             String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
+            String ip = exchange.getRemoteAddress().getAddress().getHostAddress();
+            long now = System.currentTimeMillis();
+            Long blockedUntil = exchangeBlockedUntil.get(ip);
+            if (blockedUntil != null && blockedUntil > now) {
+                send(exchange, 429, "application/json", "{\"error\":\"Zu viele Versuche. Bitte eine Minute warten.\"}");
+                return;
+            }
+            if (blockedUntil != null) exchangeBlockedUntil.remove(ip);
             String code = extractJsonString(body, "code").trim();
             Long expiry = pendingCodes.remove(code);
-            if (expiry == null || expiry < System.currentTimeMillis()) {
+            if (expiry == null || expiry < now) {
+                int failures = exchangeFailures.merge(ip, 1, Integer::sum);
+                if (failures >= 5) {
+                    exchangeFailures.remove(ip);
+                    exchangeBlockedUntil.put(ip, now + TimeUnit.MINUTES.toMillis(1));
+                }
                 send(exchange, 401, "application/json", "{\"error\":\"Code ungültig oder abgelaufen\"}");
                 return;
             }
+            exchangeFailures.remove(ip);
             byte[] bytes = new byte[32];
             new SecureRandom().nextBytes(bytes);
             String session = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
