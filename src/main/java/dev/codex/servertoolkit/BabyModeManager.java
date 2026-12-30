@@ -405,7 +405,7 @@ public final class BabyModeManager implements Listener {
                     && dyingTasks.containsKey(baby.getUniqueId()) && !eliminated.contains(baby.getUniqueId())) {
                 event.setCancelled(true);
                 clearDying(baby.getUniqueId());
-                baby.setHealth(Math.max(1.0, baby.getMaxHealth() * 0.5));
+                baby.setNoDamageTicks(40);
                 baby.setFireTicks(0);
                 baby.sendTitle(color("&a&lGERETTET!"), color("&7Ein Erwachsener hat dich gerettet."), 5, 35, 10);
                 player.sendMessage(color("&aDu hast " + baby.getName() + " gerettet!"));
