@@ -98,7 +98,7 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
         WorldSpawnManager worldSpawnManager = new WorldSpawnManager();
         for (String name : new String[]{"spawn", "setspawn", "sethome", "home", "homes", "delhome", "rtp", "clan", "clanduel", "mace",
                 "fly", "god", "invsee", "echest", "ecsee", "trash", "ranks", "rank", "voice", "ah", "order", "orders", "kit",
-                "ban", "punish", "banpreset", "banrank", "banhammer", "vanish", "hub", "lobby", "fakebase", "fakore", "money", "eco", "pay", "sell", "shop", "tpa", "tpahere", "tpaccept", "tpdeny", "code", "setcode", "menu", "bounty", "playtime", "sit", "lag", "crash", "nick", "unnick", "prank", "sudo", "control", "register", "login", "logout", "report", "atlas", "stats", "sign", "christmasitems", "ci", "settings"}) {
+                "ban", "punish", "banpreset", "banrank", "banhammer", "vanish", "hub", "lobby", "fakebase", "fakore", "money", "eco", "pay", "sell", "shop", "tpa", "tpahere", "tpaccept", "tpdeny", "code", "setcode", "menu", "bounty", "playtime", "sit", "lag", "crash", "nick", "unnick", "prank", "sudo", "control", "register", "login", "logout", "report", "atlas", "stats", "sign", "christmasitems", "ci", "settings", "sync"}) {
             registerCommandBridge(name, List.of(), (sender, args) -> {
                 if (name.equals("fakebase") || name.equals("fakore")) worldSpawnManager.onCommand(sender, null, name, args);
                 else onCommand(sender, null, name, args);
@@ -189,6 +189,22 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
             case "atlas" -> {
                 if (sender instanceof Player p) { if (args.length == 0) reportAtlasGuiManager.openAtlas(p); else replayManager.handleAtlas(p, args); }
                 else sender.sendMessage("Dieser Befehl ist nur im Spiel verfügbar.");
+                return true;
+            }
+
+            case "sync" -> {
+                if (!(sender instanceof Player p)) { sender.sendMessage("Sync muss von einem Spieler auf dem Quellserver ausgeführt werden."); return true; }
+                if (!p.hasPermission("servertoolkit.sync") && !p.isOp()) { p.sendMessage(color("&cDafür hast du keine Rechte.")); return true; }
+                if (args.length != 3) { p.sendMessage(color("&eNutzung: /sync <rank|ranksettings|codes|clan|settings|money|bounty> <Quellserver> <Zielserver>")); return true; }
+                String type = args[0].toLowerCase(Locale.ROOT);
+                if (!List.of("rank", "ranksettings", "codes", "clan", "settings", "money", "bounty").contains(type)) {
+                    p.sendMessage(color("&cUngültiger Datentyp. Erlaubt: rank, ranksettings, codes, clan, settings, money, bounty.")); return true;
+                }
+                if (!args[1].matches("[A-Za-z0-9_-]{1,32}") || !args[2].matches("[A-Za-z0-9_-]{1,32}")) {
+                    p.sendMessage(color("&cServernamen dürfen nur Buchstaben, Zahlen, _ und - enthalten.")); return true;
+                }
+                networkSyncManager.manualSync(p, type, args[1], args[2]);
+                p.sendMessage(color("&7Sync-Anfrage für &e" + type + " &7von &e" + args[1] + " &7nach &e" + args[2] + " &7gesendet."));
                 return true;
             }
             case "settings" -> { if (sender instanceof Player p) settingsManager.open(p); else sender.sendMessage("Nur im Spiel verfügbar."); return true; }
