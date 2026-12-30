@@ -59,6 +59,10 @@ public final class NetworkSyncManager implements Listener, PluginMessageListener
         if (carrier == null || !carrier.isOnline() || roomId == null) return;
         send(carrier, out -> { out.writeUTF("BABY_RUNNING"); out.writeUTF(roomId); });
     }
+    public void publishBabyFinished(Player carrier, String roomId) {
+        if (carrier == null || !carrier.isOnline() || roomId == null) return;
+        send(carrier, out -> { out.writeUTF("BABY_FINISHED"); out.writeUTF(roomId); });
+    }
 
     public void publishRank(Player carrier, UUID target, String rank) {
         if (carrier == null || !carrier.isOnline() || target == null || rank == null) return;
