@@ -39,6 +39,7 @@ public final class NetworkSyncManager implements Listener, PluginMessageListener
             if (!player.isOnline()) return;
             sendHello(player);
             send(player, out -> { out.writeUTF("STATE_REQUEST"); out.writeUTF(player.getUniqueId().toString()); });
+            publishAllShared();
         }, 40L);
     }
 
@@ -64,10 +65,43 @@ public final class NetworkSyncManager implements Listener, PluginMessageListener
     }
 
     public void publishShared(String type, String payload) {
-        if (payload == null || payload.length() > 30000) return;
-        Player carrier = Bukkit.getOnlinePlayers().stream().findFirst().orElse(null);
-        if (carrier == null) return;
-        send(carrier, out -> { out.writeUTF("SHARED_UPDATE"); out.writeUTF(type); out.writeUTF(payload); });
+        if (payload == null) return;
+        try {
+            String encoded = encodeShared(payload);
+            if (encoded.length() > 30000) {
+                plugin.getLogger().warning("Shared sync snapshot too large for " + type + ".");
+                return;
+            }
+            Player carrier = Bukkit.getOnlinePlayers().stream().findFirst().orElse(null);
+            if (carrier == null) return;
+            send(carrier, out -> { out.writeUTF("SHARED_UPDATE"); out.writeUTF(type); out.writeUTF(encoded); });
+        } catch (IOException ex) { plugin.getLogger().warning("Could not compress shared sync data: " + ex.getMessage()); }
+    }
+
+    private void publishAllShared() {
+        publishShared("ranksettings", exportShared("ranksettings"));
+        publishShared("codes", exportShared("codes"));
+        publishShared("clan", exportShared("clan"));
+        publishShared("settings", exportShared("settings"));
+    }
+
+    private String encodeShared(String value) throws IOException {
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        try (GZIPOutputStream gzip = new GZIPOutputStream(bytes)) {
+            gzip.write(value.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        }
+        return Base64.getEncoder().encodeToString(bytes.toByteArray());
+    }
+
+    private String decodeShared(String value) throws IOException {
+        byte[] compressed = Base64.getDecoder().decode(value);
+        if (compressed.length > 22000) throw new IOException("compressed shared data too large");
+        try (GZIPInputStream gzip = new GZIPInputStream(new ByteArrayInputStream(compressed));
+             ByteArrayOutputStream bytes = new ByteArrayOutputStream()) {
+            gzip.transferTo(bytes);
+            if (bytes.size() > 2_000_000) throw new IOException("expanded shared data too large");
+            return bytes.toString(java.nio.charset.StandardCharsets.UTF_8);
+        }
     }
 
     private String exportShared(String type) {
@@ -210,8 +244,10 @@ public final class NetworkSyncManager implements Listener, PluginMessageListener
                 String type = in.readUTF(); String target = in.readUTF();
                 if (in.available() != 0 || !type.matches("ranksettings|codes|clan|settings")
                         || !target.matches("[A-Za-z0-9_-]{1,32}")) return;
-                String payload = exportShared(type);
-                if (payload == null || payload.length() > 30000) return;
+                String raw = exportShared(type);
+                if (raw == null) return;
+                String payload = encodeShared(raw);
+                if (payload.length() > 30000) return;
                 send(carrier, out -> { out.writeUTF("SYNC_EXPORT_DATA"); out.writeUTF(type); out.writeUTF(target); out.writeUTF(payload); });
                 return;
             }
@@ -219,7 +255,7 @@ public final class NetworkSyncManager implements Listener, PluginMessageListener
                 String type = in.readUTF(); String payload = in.readUTF();
                 if (in.available() != 0 || payload.length() > 30000
                         || !type.matches("ranksettings|codes|clan|settings")) return;
-                importShared(type, payload);
+                importShared(type, decodeShared(payload));
                 carrier.sendMessage("§aSynchronisierte Daten übernommen: §e" + type);
                 return;
             }
