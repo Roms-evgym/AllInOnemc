@@ -185,7 +185,6 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
 
     @Override
     public void onDisable() {
-        if (embeddedResourcePackHost != null) embeddedResourcePackHost.shutdown();
         if (authManager != null) authManager.shutdown();
         if (maceManager != null) maceManager.shutdown();
         if (replayManager != null) replayManager.shutdown();
