@@ -126,7 +126,15 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
     @EventHandler
     public void onResourcePackJoin(PlayerJoinEvent event) {
         Bukkit.getScheduler().runTaskLater(this, () -> {
-            if (event.getPlayer().isOnline() && embeddedResourcePackHost != null) embeddedResourcePackHost.send(event.getPlayer());
+            if (!event.getPlayer().isOnline()) return;
+            String url = getConfig().getString("resource-pack.url", "").trim();
+            String hash = getConfig().getString("resource-pack.sha1", "").trim();
+            if (url.isEmpty()) return;
+            if (hash.matches("(?i)[0-9a-f]{40}")) {
+                event.getPlayer().setResourcePack(url, java.util.HexFormat.of().parseHex(hash), false);
+            } else {
+                event.getPlayer().setResourcePack(url);
+            }
         }, 40L);
     }
 
