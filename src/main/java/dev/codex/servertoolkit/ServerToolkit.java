@@ -114,7 +114,7 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
         WorldSpawnManager worldSpawnManager = new WorldSpawnManager();
         for (String name : new String[]{"spawn", "setspawn", "sethome", "home", "homes", "delhome", "rtp", "clan", "clanduel", "mace",
                 "fly", "god", "invsee", "echest", "ecsee", "trash", "ranks", "rank", "voice", "ah", "order", "orders", "kit",
-                "ban", "punish", "banpreset", "banrank", "banhammer", "vanish", "hub", "lobby", "fakebase", "fakore", "money", "eco", "pay", "sell", "shop", "tpa", "tpahere", "tpaccept", "tpdeny", "code", "setcode", "menu", "bounty", "playtime", "sit", "lag", "crash", "nick", "unnick", "prank", "sudo", "control", "register", "login", "logout", "report", "atlas", "stats", "sign", "christmasitems", "ci", "settings", "sync", "hearts", "baby", "modenpc"}) {
+                "ban", "punish", "banpreset", "banrank", "banhammer", "vanish", "hub", "lobby", "fakebase", "fakore", "money", "eco", "pay", "sell", "shop", "tpa", "tpahere", "tpaccept", "tpdeny", "code", "setcode", "menu", "bounty", "playtime", "sit", "lag", "crash", "nick", "unnick", "prank", "sudo", "control", "register", "login", "logout", "report", "atlas", "stats", "sign", "christmasitems", "ci", "settings", "sync", "hearts", "baby", "modenpc", "webadmin"}) {
             registerCommandBridge(name, List.of(), (sender, args) -> {
                 if (name.equals("fakebase") || name.equals("fakore")) worldSpawnManager.onCommand(sender, null, name, args);
                 else onCommand(sender, null, name, args);
@@ -201,6 +201,18 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
         if (sender instanceof Player p && args.length == 0 && subcommandDialogManager.openIfRoot(p, label)) return true;
         switch (label.toLowerCase(java.util.Locale.ROOT)) {
+            case "webadmin" -> {
+                if (!(sender instanceof Player p)) { sender.sendMessage("Nur im Spiel verfügbar."); return true; }
+                if (!p.hasPermission("servertoolkit.webadmin")) { p.sendMessage(color("&cDu benötigst servertoolkit.webadmin.")); return true; }
+                String webCode = webDashboardManager == null ? null : webDashboardManager.issueCode(p);
+                if (webCode == null) p.sendMessage(color("&cWeb-Dashboard ist derzeit nicht verfügbar."));
+                else {
+                    p.sendMessage(color("&aDein einmaliger Website-Code: &f&l" + webCode));
+                    p.sendMessage(color("&7Gültig für 5 Minuten. Nur einmal verwendbar."));
+                    p.sendMessage(color("&7Die Website-URL findest du in der Server-Konsole."));
+                }
+                return true;
+            }
             case "menu" -> {
                 if (sender instanceof Player p) missingGuiManager.openMain(p);
                 else sender.sendMessage("Nur im Spiel verfügbar.");
