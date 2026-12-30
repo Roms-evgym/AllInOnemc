@@ -241,6 +241,7 @@ public final class UtilityManager implements CommandExecutor, Listener {
                 String id = args[2].toLowerCase(Locale.ROOT);
                 if (!plugin.getConfig().isConfigurationSection("ranks." + id)) { player.sendMessage(color("&cUnbekannter Rang. /rank list")); return; }
                 rankData.set("players." + target.getUniqueId(), id); saveRanks(); refreshPlayer(target.getPlayer());
+                plugin.networkSyncManager().publishRank(player, target.getUniqueId(), id);
                 if (target.isOnline()) plugin.networkSyncManager().publish(target.getPlayer());
                 player.sendMessage(color("&aRang " + rankPrefix(id) + " &afür &f" + args[1] + " &agesetzt."));
             }
@@ -248,6 +249,7 @@ public final class UtilityManager implements CommandExecutor, Listener {
                 if (args.length < 2) { player.sendMessage(color("&c/rank remove <Spieler>")); return; }
                 OfflinePlayer target = Bukkit.getOfflinePlayer(args[1]);
                 rankData.set("players." + target.getUniqueId(), null); saveRanks(); refreshPlayer(target.getPlayer());
+                plugin.networkSyncManager().publishRank(player, target.getUniqueId(), "member");
                 if (target.isOnline()) plugin.networkSyncManager().publish(target.getPlayer());
                 player.sendMessage(color("&aEigener Rang von &f" + args[1] + " &azurückgesetzt."));
             }
@@ -387,6 +389,7 @@ public final class UtilityManager implements CommandExecutor, Listener {
             options.add(new PopupMenuManager.MenuOption(target.getName(),
                     "Aktueller Rang: " + getRankId(target), () -> {
                         rankData.set("players." + target.getUniqueId(), rankId); saveRanks(); refreshPlayer(target);
+                        plugin.networkSyncManager().publishRank(player, target.getUniqueId(), rankId);
                         plugin.networkSyncManager().publish(target);
                         player.sendMessage(color("&aRang &f" + rankId + " &aan &f" + target.getName() + " &avergeben."));
                         openRankEditor(player, rankId);
@@ -629,7 +632,7 @@ public final class UtilityManager implements CommandExecutor, Listener {
         rankData.set("players." + player.getUniqueId(), rankId.toLowerCase(Locale.ROOT));
         saveRanks();
         refreshPlayer(player);
-        if (plugin.networkSyncManager() != null) plugin.networkSyncManager().publish(player);
+        if (plugin.networkSyncManager() != null) plugin.networkSyncManager().publishRank(player, player.getUniqueId(), rankId);
         return true;
     }
 
@@ -809,6 +812,7 @@ public final class UtilityManager implements CommandExecutor, Listener {
             Player target = Bukkit.getPlayer(UUID.fromString(parts[2]));
             if (target == null) { player.sendMessage(color("&cDer Spieler ist nicht mehr online.")); openRankAssignees(player, parts[1]); return; }
             rankData.set("players." + target.getUniqueId(), parts[1]); saveRanks(); refreshPlayer(target);
+            plugin.networkSyncManager().publishRank(player, target.getUniqueId(), parts[1]);
             plugin.networkSyncManager().publish(target);
             player.sendMessage(color("&aRang &f" + parts[1] + " &aan &f" + target.getName() + " &avergeben."));
             openRankEditor(player, parts[1]); return;
