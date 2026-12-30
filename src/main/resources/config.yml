@@ -197,7 +197,18 @@ scoreboard:
   enabled: true
   title: "&6&lAllInOne Survival"
 
-# Das Resource-Pack wird per GitHub Pages über HTTPS ausgeliefert.
+# Das Resource-Pack wird per GitHub HTTPS ausgeliefert.
 resource-pack:
   url: "https://raw.githubusercontent.com/Roms-evgym/AllInOnemc/main/resource-pack.zip"
   sha1: ""
+
+
+# Web-Dashboard für Management und Statistiken.
+# Cloudflare Quick Tunnel benötigt das Programm "cloudflared" auf dem Server.
+# Es ist keine Router-Portfreigabe erforderlich. Der Admin-Token wird beim ersten Start generiert.
+web-dashboard:
+  enabled: true
+  port: 8765
+  cloudflare-tunnel: true
+  cloudflared-path: "cloudflared"
+  token: ""
