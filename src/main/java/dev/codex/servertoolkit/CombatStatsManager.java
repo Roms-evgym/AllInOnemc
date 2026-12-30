@@ -40,6 +40,7 @@ public final class CombatStatsManager implements Listener {
     private final Map<UUID, UUID> opponents = new HashMap<>();
     private final Map<UUID, Long> playtimeFlush = new HashMap<>();
     private final Set<UUID> forcedSpawn = new HashSet<>();
+    private boolean applyingNetworkStats;
 
     public CombatStatsManager(ServerToolkit plugin) {
         this.plugin = plugin;
@@ -239,8 +240,44 @@ public final class CombatStatsManager implements Listener {
     }
 
     private void saveStats() {
+        try {
+            stats.save(statsFile);
+            if (!applyingNetworkStats && plugin.networkSyncManager() != null)
+                plugin.networkSyncManager().publishShared("stats", stats.saveToString());
+        } catch (IOException ex) { plugin.getLogger().severe("stats.yml konnte nicht gespeichert werden: " + ex.getMessage()); }
+    }
+
+    public int hearts(UUID id) {
+        String path = "players." + id + ".hearts";
+        if (!stats.contains(path)) {
+            stats.set(path, plugin.getConfig().getInt("lifesteal.starting-hearts", 10));
+            saveStats();
+        }
+        return Math.max(1, stats.getInt(path, 10));
+    }
+
+    public void setHearts(UUID id, String name, int hearts) {
+        int bounded = Math.max(plugin.getConfig().getInt("lifesteal.min-hearts", 1),
+                Math.min(plugin.getConfig().getInt("lifesteal.max-hearts", 20), hearts));
+        String path = "players." + id;
+        if (name != null && !name.isBlank()) stats.set(path + ".name", name);
+        stats.set(path + ".hearts", bounded);
+        saveStats();
+    }
+
+    public String exportData() { return stats.saveToString(); }
+
+    public void importData(String yaml) throws Exception {
+        YamlConfiguration incoming = new YamlConfiguration();
+        incoming.loadFromString(yaml);
+        applyingNetworkStats = true;
+        for (String key : new HashSet<>(stats.getKeys(false))) stats.set(key, null);
+        for (String key : incoming.getKeys(true)) {
+            if (!incoming.isConfigurationSection(key)) stats.set(key, incoming.get(key));
+        }
         try { stats.save(statsFile); }
-        catch (IOException ex) { plugin.getLogger().severe("stats.yml konnte nicht gespeichert werden: " + ex.getMessage()); }
+        finally { applyingNetworkStats = false; }
+        if (plugin.lifestealManager() != null) plugin.lifestealManager().refreshOnlinePlayers();
     }
 
     private void saveForcedSpawn() {
@@ -262,7 +299,8 @@ public final class CombatStatsManager implements Listener {
         }
         String details = "Kills: " + stats.getInt(path + ".kills")
                 + "\nDeaths: " + stats.getInt(path + ".deaths")
-                + "\nPlaytime: " + formatDuration(playtime);
+                + "\nPlaytime: " + formatDuration(playtime)
+                + (plugin.isLifestealMode() ? "\nHerzen: " + hearts(id) : "");
         plugin.popupMenuManager().showInfoDialog(viewer, "Stats von " + name, details);
     }
 
