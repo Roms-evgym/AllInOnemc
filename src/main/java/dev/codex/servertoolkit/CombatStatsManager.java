@@ -247,21 +247,27 @@ public final class CombatStatsManager implements Listener {
         } catch (IOException ex) { plugin.getLogger().severe("stats.yml konnte nicht gespeichert werden: " + ex.getMessage()); }
     }
 
-    public int hearts(UUID id) {
-        String path = "players." + id + ".hearts";
-        if (!stats.contains(path)) {
-            stats.set(path, plugin.getConfig().getInt("lifesteal.starting-hearts", 10));
+    /** Stored in half-heart units: 20 units means 10 full hearts. */
+    public int heartUnits(UUID id) {
+        String base = "players." + id;
+        String unitsPath = base + ".heart-units";
+        if (!stats.contains(unitsPath)) {
+            int migrated = stats.contains(base + ".hearts")
+                    ? (int) Math.round(stats.getDouble(base + ".hearts") * 2.0D)
+                    : plugin.getConfig().getInt("lifesteal.starting-hearts", 10) * 2;
+            stats.set(unitsPath, Math.max(1, migrated));
             saveStats();
         }
-        return Math.max(1, stats.getInt(path, 10));
+        return Math.max(1, stats.getInt(unitsPath, 20));
     }
 
-    public void setHearts(UUID id, String name, int hearts) {
-        int bounded = Math.max(plugin.getConfig().getInt("lifesteal.min-hearts", 1),
-                Math.min(plugin.getConfig().getInt("lifesteal.max-hearts", 20), hearts));
+    public void setHeartUnits(UUID id, String name, int units) {
+        int maximum = Math.max(1, plugin.getConfig().getInt("lifesteal.max-hearts", 20) * 2);
+        int bounded = Math.max(1, Math.min(maximum, units));
         String path = "players." + id;
         if (name != null && !name.isBlank()) stats.set(path + ".name", name);
-        stats.set(path + ".hearts", bounded);
+        stats.set(path + ".heart-units", bounded);
+        stats.set(path + ".hearts", bounded / 2.0D); // compatibility for older stats viewers
         saveStats();
     }
 
@@ -303,6 +309,8 @@ public final class CombatStatsManager implements Listener {
                 + (plugin.isLifestealMode() ? "\nHerzen: " + hearts(id) : "");
         plugin.popupMenuManager().showInfoDialog(viewer, "Stats von " + name, details);
     }
+
+    private String formatHalfHearts(int units) { return (units / 2) + (units % 2 == 0 ? "" : ".5"); }
 
     private String formatDuration(long seconds) {
         long days = seconds / 86400, hours = seconds % 86400 / 3600, minutes = seconds % 3600 / 60;
