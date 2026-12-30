@@ -217,14 +217,14 @@ public final class MarketManager implements CommandExecutor, Listener {
     }
 
     private void askOrderAmount(Player player) {
-        Material material = player.getInventory().getItemInMainHand().getType();
-        if (material.isAir() || !material.isItem()) {
-            player.sendMessage(color("&cHalte zuerst das gewünschte Auftrags-Item in der Haupthand."));
-            return;
+        ItemStack sample = player.getInventory().getItemInMainHand();
+        if (sample.getType().isAir() || !sample.getType().isItem()) {
+            player.sendMessage(color("&cHalte zuerst das gewünschte Auftrags-Item (auch Custom-Items) in der Haupthand.")); return;
         }
-        pendingInput.put(player.getUniqueId(), new PendingMarketInput("order_amount", material, 0));
+        sample = sample.clone(); sample.setAmount(1);
+        pendingInput.put(player.getUniqueId(), new PendingMarketInput("order_amount", sample, 0));
         player.closeInventory();
-        player.sendMessage(color("&eWie viele &f" + material.name() + " &esoll der Auftrag enthalten? (1–2304)"));
+        player.sendMessage(color("&eWie viele &f" + itemLabel(sample) + " &esoll der Auftrag enthalten? (1–2304)"));
         player.sendMessage(color("&7Abbrechen mit &cabbrechen&7."));
     }
 
@@ -246,12 +246,14 @@ public final class MarketManager implements CommandExecutor, Listener {
                 pendingInput.put(player.getUniqueId(), input);
                 return;
             }
-            pendingInput.put(player.getUniqueId(), new PendingMarketInput("order_reward", input.material, amount));
-            player.sendMessage(color("&eWie viele Coins möchtest du als Belohnung anbieten?"));
+            pendingInput.put(player.getUniqueId(), new PendingMarketInput("order_reward", input.item, amount));
+            player.sendMessage(color("&eWie viele Coins möchtest du pro Stück anbieten?"));
             return;
         }
         if (input.type.equals("order_reward")) {
-            createOrder(player, new String[]{"create", input.material.name(), String.valueOf(input.amount), text});
+            double unitPrice = parsePrice(text);
+            if (unitPrice <= 0) { player.sendMessage(color("&cDer Stückpreis muss größer als 0 sein.")); return; }
+            createOrderFromItem(player, input.item, input.amount, unitPrice);
         }
     }
 
@@ -373,33 +375,37 @@ public final class MarketManager implements CommandExecutor, Listener {
     }
 
     private void createOrder(Player player, String[] args) {
-        if (args.length < 4) {
-            player.sendMessage(color("&cNutzung: /order create <Material> <Menge> <Belohnung>"));
-            return;
-        }
+        if (args.length < 4) { player.sendMessage(color("&cNutzung: /order create <Material> <Menge> <PreisProStück>")); return; }
         Material material = Material.matchMaterial(args[1]);
-        int amount;
-        double reward;
-        try { amount = Integer.parseInt(args[2]); reward = Double.parseDouble(args[3]); }
-        catch (NumberFormatException exception) { player.sendMessage(color("&cMenge oder Belohnung ist ungültig.")); return; }
-        if (material == null || !material.isItem() || material.isAir() || amount < 1 || amount > 2304 || !Double.isFinite(reward) || reward <= 0) {
-            player.sendMessage(color("&cMaterial, Menge oder Belohnung ist ungültig."));
-            return;
+        int amount; double unitPrice;
+        try { amount = Integer.parseInt(args[2]); unitPrice = Double.parseDouble(args[3]); }
+        catch (NumberFormatException exception) { player.sendMessage(color("&cMenge oder Stückpreis ist ungültig.")); return; }
+        if (material == null || !material.isItem() || material.isAir()) { player.sendMessage(color("&cUngültiges Material.")); return; }
+        createOrderFromItem(player, new ItemStack(material), amount, unitPrice);
+    }
+
+    private void createOrderFromItem(Player player, ItemStack sample, int amount, double unitPrice) {
+        if (sample == null || sample.getType().isAir() || amount < 1 || amount > 2304 || !Double.isFinite(unitPrice) || unitPrice <= 0) {
+            player.sendMessage(color("&cItem, Menge oder Stückpreis ist ungültig.")); return;
         }
-        if (!plugin.economyManager().has(player.getUniqueId(), reward) || !plugin.economyManager().withdraw(player.getUniqueId(), reward)) {
-            player.sendMessage(color("&cDu hast nicht genug Coins für den Treuhandbetrag."));
-            return;
+        double escrow = amount * unitPrice;
+        if (!Double.isFinite(escrow) || escrow <= 0 || !plugin.economyManager().has(player.getUniqueId(), escrow)
+                || !plugin.economyManager().withdraw(player.getUniqueId(), escrow)) {
+            player.sendMessage(color("&cDu benötigst &e" + escrow + " Coins &cfür den Treuhandbetrag (" + amount + " × " + unitPrice + ").")); return;
         }
-        int id = data.getInt("nextOrderId", 1);
-        data.set("nextOrderId", id + 1);
+        ItemStack storedSample = sample.clone(); storedSample.setAmount(1);
+        int id = data.getInt("nextOrderId", 1); data.set("nextOrderId", id + 1);
         String path = "orders." + id;
         data.set(path + ".owner", player.getUniqueId().toString());
         data.set(path + ".ownerName", player.getName());
-        data.set(path + ".material", material.name());
+        data.set(path + ".material", storedSample.getType().name());
+        data.set(path + ".item", storedSample.serialize());
         data.set(path + ".amount", amount);
-        data.set(path + ".reward", reward);
+        data.set(path + ".unitPrice", unitPrice);
+        data.set(path + ".reward", escrow);
         save();
-        player.sendMessage(color("&aAuftrag &e#" + id + " &aeingestellt: &f" + amount + "x " + material.name() + " &afür &e" + reward + " Coins."));
+        player.sendMessage(color("&aAuftrag &e#" + id + " &aeingestellt: &f" + amount + "x " + itemLabel(storedSample)
+                + " &afür &e" + unitPrice + " Coins pro Stück &7(Gesamt: " + escrow + " Coins)."));
         showOrders(player);
     }
 
@@ -415,8 +421,8 @@ public final class MarketManager implements CommandExecutor, Listener {
             if ((materialName + " " + owner + " " + id).toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT))) ids.add(id);
         }
         Comparator<String> comparator = switch (sort) {
-            case "price_low" -> Comparator.comparingDouble(id -> data.getDouble("orders." + id + ".reward"));
-            case "price_high" -> Comparator.comparingDouble((String id) -> data.getDouble("orders." + id + ".reward")).reversed();
+            case "price_low" -> Comparator.comparingDouble(this::orderUnitPrice);
+            case "price_high" -> Comparator.comparingDouble((String id) -> orderUnitPrice(id)).reversed();
             case "name" -> Comparator.comparing(id -> data.getString("orders." + id + ".material", ""));
             default -> Comparator.comparingInt(this::parseAuctionId).reversed();
         };
@@ -432,9 +438,11 @@ public final class MarketManager implements CommandExecutor, Listener {
             String owner = data.getString(path + ".ownerName", "Spieler");
             String material = data.getString(path + ".material", "STONE");
             int amount = data.getInt(path + ".amount");
-            double reward = data.getDouble(path + ".reward");
+            double reward = orderUnitPrice(id);
+            ItemStack sample = readItem(path + ".item");
+            String itemName = sample == null ? material : itemLabel(sample);
             options.add(new PopupMenuManager.MenuOption(
-                    "§e#" + id + " §f" + amount + "x " + material + " §a" + reward + " Coins",
+                    "§e#" + id + " §f" + amount + "x " + itemName + " §a" + reward + " Coins/Stück",
                     "Auftrag von " + owner + " · Zum Erfüllen auswählen",
                     () -> fillOrder(player, new String[]{"fill", id})));
         }
@@ -451,48 +459,123 @@ public final class MarketManager implements CommandExecutor, Listener {
     }
 
     private void fillOrder(Player player, String[] args) {
-        if (args.length < 2) { player.sendMessage(color("&cNutzung: /order fill <ID>")); return; }
+        if (args.length < 2) { player.sendMessage(color("&cNutzung: /order fill <ID> [Menge]")); return; }
         String path = "orders." + args[1];
         if (!data.contains(path)) { player.sendMessage(color("&cDieser Auftrag ist nicht mehr offen.")); return; }
-        if (data.getString(path + ".owner", "").equals(player.getUniqueId().toString())) {
-            player.sendMessage(color("&cDu kannst deinen eigenen Auftrag nicht erfüllen."));
-            return;
+        if (data.getString(path + ".owner", "").equals(player.getUniqueId().toString())) { player.sendMessage(color("&cDu kannst deinen eigenen Auftrag nicht erfüllen.")); return; }
+        ItemStack sample = readItem(path + ".item");
+        if (sample == null) {
+            Material material = Material.matchMaterial(data.getString(path + ".material", ""));
+            if (material == null) { player.sendMessage(color("&cDas Auftrags-Item ist ungültig.")); return; }
+            sample = new ItemStack(material);
         }
-        Material material = Material.matchMaterial(data.getString(path + ".material", ""));
-        int amount = data.getInt(path + ".amount");
-        if (material == null || countItems(player, material) < amount) {
-            player.sendMessage(color("&cDu hast nicht genug Gegenstände für diesen Auftrag."));
-            return;
+        int remaining = data.getInt(path + ".amount");
+        int requested = Math.min(10, remaining);
+        if (args.length >= 3) {
+            try { requested = Integer.parseInt(args[2]); }
+            catch (NumberFormatException exception) { player.sendMessage(color("&cBitte gib eine gültige Menge ein.")); return; }
         }
+        if (requested < 1 || requested > remaining || (requested % 10 != 0 && requested != remaining)) {
+            player.sendMessage(color("&cDie Menge muss in 10er-Schritten sein (oder genau der verbleibende Rest: " + remaining + ").")); return;
+        }
+        int available = countExactItems(player, sample);
+        if (available < requested) { player.sendMessage(color("&cDu hast nur " + available + " passende Items. Benötigt: " + requested + ".")); return; }
+        double unitPrice = orderUnitPrice(args[1]);
+        double payout = requested * unitPrice;
         UUID ownerId = UUID.fromString(data.getString(path + ".owner"));
-        double reward = data.getDouble(path + ".reward");
-        if (!plugin.economyManager().deposit(player.getUniqueId(), reward)) {
-            player.sendMessage(color("&cDie Auszahlung ist fehlgeschlagen. Der Auftrag bleibt offen."));
-            return;
+        if (!plugin.economyManager().deposit(player.getUniqueId(), payout)) {
+            player.sendMessage(color("&cDie Auszahlung ist fehlgeschlagen. Der Auftrag bleibt offen.")); return;
         }
-        removeItems(player, material, amount);
-        data.set(path, null);
+        removeExactAmount(player, sample, requested);
+        int newRemaining = remaining - requested;
+        data.set(path + ".amount", newRemaining);
+        data.set(path + ".reward", Math.max(0, data.getDouble(path + ".reward") - payout));
+        if (newRemaining <= 0) data.set(path, null);
         save();
-        player.sendMessage(color("&aAuftrag erfüllt: &e" + reward + " Coins &awurden gutgeschrieben."));
-        deliverOrderItems(ownerId, material, amount, args[1]);
+        player.sendMessage(color("&a" + requested + "x " + itemLabel(sample) + " geliefert: &e+" + payout + " Coins."));
+        ItemStack delivery = sample.clone(); delivery.setAmount(requested);
+        deliverOrderItems(ownerId, delivery, args[1]);
         Player owner = Bukkit.getPlayer(ownerId);
-        if (owner != null) owner.sendMessage(color("&aDein Auftrag wurde von &f" + player.getName() + " &aerfüllt. Die Items wurden dir geliefert."));
-
+        if (owner != null) owner.sendMessage(color("&aDein Auftrag &e#" + args[1] + " &awurde teilweise erfüllt: &f" + requested
+                + "x " + itemLabel(sample) + " &7(Rest: " + newRemaining + ")."));
     }
 
+    public OrderSaleResult sellToBestOrders(Player seller, ItemStack offered, double minimumUnitPrice) {
+        if (offered == null || offered.getType().isAir() || offered.getAmount() <= 0) return new OrderSaleResult(0, 0);
+        ConfigurationSection orders = data.getConfigurationSection("orders");
+        if (orders == null) return new OrderSaleResult(0, 0);
+        List<String> candidates = new ArrayList<>(orders.getKeys(false));
+        candidates.sort(Comparator.comparingDouble((String id) -> orderUnitPrice(id)).reversed());
+        int remainingOffered = offered.getAmount(), sold = 0;
+        double total = 0;
+        for (String id : candidates) {
+            if (remainingOffered <= 0) break;
+            String path = "orders." + id;
+            if (!data.contains(path) || data.getString(path + ".owner", "").equals(seller.getUniqueId().toString())) continue;
+            ItemStack wanted = readItem(path + ".item");
+            if (wanted == null) {
+                Material material = Material.matchMaterial(data.getString(path + ".material", ""));
+                if (material == null || material != offered.getType()) continue;
+                wanted = new ItemStack(material);
+            }
+            if (!offered.isSimilar(wanted)) continue;
+            double unitPrice = orderUnitPrice(id);
+            if (unitPrice <= minimumUnitPrice) continue;
+            int orderRemaining = data.getInt(path + ".amount");
+            int take = Math.min(remainingOffered, orderRemaining);
+            if (take <= 0) continue;
+            double payout = take * unitPrice;
+            if (!plugin.economyManager().deposit(seller.getUniqueId(), payout)) continue;
+            UUID ownerId = UUID.fromString(data.getString(path + ".owner"));
+            data.set(path + ".amount", orderRemaining - take);
+            data.set(path + ".reward", Math.max(0, data.getDouble(path + ".reward") - payout));
+            if (orderRemaining - take <= 0) data.set(path, null);
+            ItemStack delivery = wanted.clone(); delivery.setAmount(take);
+            deliverOrderItems(ownerId, delivery, id);
+            Player owner = Bukkit.getPlayer(ownerId);
+            if (owner != null) owner.sendMessage(color("&aDein Auftrag &e#" + id + " &awurde durch /sell mit " + take + "x " + itemLabel(wanted) + " teilweise erfüllt."));
+            remainingOffered -= take; sold += take; total += payout;
+        }
+        if (sold > 0) save();
+        return new OrderSaleResult(sold, total);
+    }
 
-    private void deliverOrderItems(UUID ownerId, Material material, int amount, String orderId) {
-        ItemStack delivery = new ItemStack(material, amount);
+    public record OrderSaleResult(int amount, double total) {}
+
+    private double orderUnitPrice(String id) {
+        String path = "orders." + id;
+        double unit = data.getDouble(path + ".unitPrice", -1);
+        if (unit > 0) return unit;
+        int amount = Math.max(1, data.getInt(path + ".amount", 1));
+        return data.getDouble(path + ".reward", 0) / amount;
+    }
+
+    private int countExactItems(Player player, ItemStack sample) {
+        int count = 0;
+        for (ItemStack item : player.getInventory().getStorageContents()) if (item != null && item.isSimilar(sample)) count += item.getAmount();
+        return count;
+    }
+
+    private void removeExactAmount(Player player, ItemStack sample, int amount) {
+        for (int slot = 0; slot < player.getInventory().getStorageContents().length && amount > 0; slot++) {
+            ItemStack item = player.getInventory().getItem(slot);
+            if (item == null || !item.isSimilar(sample)) continue;
+            int taken = Math.min(amount, item.getAmount());
+            item.setAmount(item.getAmount() - taken);
+            if (item.getAmount() <= 0) player.getInventory().setItem(slot, null);
+            amount -= taken;
+        }
+    }
+
+    private void deliverOrderItems(UUID ownerId, ItemStack delivery, String orderId) {
         Player owner = Bukkit.getPlayer(ownerId);
         if (owner != null) {
-            Map<Integer, ItemStack> leftovers = owner.getInventory().addItem(delivery);
+            Map<Integer, ItemStack> leftovers = owner.getInventory().addItem(delivery.clone());
             if (!leftovers.isEmpty()) {
                 for (ItemStack leftover : leftovers.values()) savePendingDelivery(ownerId, leftover);
                 owner.sendMessage(color("&eDein Inventar war teilweise voll. Restliche Items: &f/order claim"));
             }
-        } else {
-            savePendingDelivery(ownerId, delivery);
-        }
+        } else savePendingDelivery(ownerId, delivery.clone());
         save();
     }
 
@@ -584,6 +667,12 @@ public final class MarketManager implements CommandExecutor, Listener {
         }
     }
 
+    private String itemLabel(ItemStack item) {
+        if (item == null) return "Unbekannt";
+        if (item.hasItemMeta() && item.getItemMeta().hasDisplayName()) return ChatColor.stripColor(item.getItemMeta().getDisplayName());
+        return item.getType().name();
+    }
+
     private ItemStack readItem(String path) {
         Object raw = data.get(path);
         if (!(raw instanceof Map<?, ?> map)) return null;
@@ -604,12 +693,12 @@ public final class MarketManager implements CommandExecutor, Listener {
 
     private void help(Player player) {
         player.sendMessage(color("&6Auktionshaus: &f/ah, /ah sell <Preis>, /ah cancel <ID>"));
-        player.sendMessage(color("&6Aufträge: &f/orders, /order create <Material> <Menge> <Belohnung>, /order fill|cancel <ID>"));
+        player.sendMessage(color("&6Aufträge: &f/orders, /order create <Material> <Menge> <PreisProStück>, /order fill|cancel <ID>"));
     }
 
     private String color(String message) { return ChatColor.translateAlternateColorCodes('&', message); }
 
-    private record PendingMarketInput(String type, Material material, int amount) {}
+    private record PendingMarketInput(String type, ItemStack item, int amount) {}
 
     private static final class AuctionHolder implements InventoryHolder {
         private Inventory inventory; private int page; private String sort = "newest"; private String query = "";
