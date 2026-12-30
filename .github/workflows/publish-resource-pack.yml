@@ -17,10 +17,14 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - name: Build resource pack ZIP
         run: |
           cd resource-pack
           zip -r ../resource-pack.zip . -x "*.DS_Store"
+      - name: Sync with latest main
+        run: git pull --rebase origin main
       - name: Commit downloadable ZIP
         uses: stefanzweifel/git-auto-commit-action@v5
         with:
