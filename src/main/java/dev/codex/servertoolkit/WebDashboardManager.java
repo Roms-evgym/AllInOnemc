@@ -13,6 +13,8 @@ import java.security.SecureRandom;
 import java.util.Base64;
 import java.util.Comparator;
 import java.util.Locale;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.UUID;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -23,6 +25,18 @@ public final class WebDashboardManager {
     private HttpServer server;
     private Process tunnel;
     private volatile String publicUrl = "";
+    private final Map<String, Long> pendingCodes = new ConcurrentHashMap<>();
+    private final Map<String, Long> sessions = new ConcurrentHashMap<>();
+
+    public String issueCode(Player player) {
+        if (!player.hasPermission("servertoolkit.webadmin")) return null;
+        pendingCodes.entrySet().removeIf(entry -> entry.getValue() < System.currentTimeMillis());
+        String code;
+        do { code = String.format(Locale.ROOT, "%06d", new SecureRandom().nextInt(1_000_000)); }
+        while (pendingCodes.containsKey(code));
+        pendingCodes.put(code, System.currentTimeMillis() + TimeUnit.MINUTES.toMillis(5));
+        return code;
+    }
 
     public WebDashboardManager(ServerToolkit plugin) {
         this.plugin = plugin;
@@ -91,16 +105,27 @@ public final class WebDashboardManager {
 
     private void handle(HttpExchange exchange) throws IOException {
         String path = exchange.getRequestURI().getPath();
-        if (path.equals("/") || path.equals("/index.html")) {
+        if (path.equals("/") || path.equals("/index.html") || path.equals("/admin")) {
             send(exchange, 200, "text/html; charset=utf-8", PAGE);
             return;
         }
-        if (path.equals("/api/login") && exchange.getRequestMethod().equals("POST")) {
+        if (path.equals("/api/public") && exchange.getRequestMethod().equals("GET")) {
+            send(exchange, 200, "application/json", onMainThread(this::publicOverviewJson));
+            return;
+        }
+        if (path.equals("/api/exchange") && exchange.getRequestMethod().equals("POST")) {
             String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
-            String supplied = extractJsonString(body, "token");
-            if (constantTimeEquals(supplied, plugin.getConfig().getString("web-dashboard.token", ""))) {
-                send(exchange, 200, "application/json", "{\"ok\":true}");
-            } else send(exchange, 401, "application/json", "{\"error\":\"Ungültiger Token\"}");
+            String code = extractJsonString(body, "code").trim();
+            Long expiry = pendingCodes.remove(code);
+            if (expiry == null || expiry < System.currentTimeMillis()) {
+                send(exchange, 401, "application/json", "{\"error\":\"Code ungültig oder abgelaufen\"}");
+                return;
+            }
+            byte[] bytes = new byte[32];
+            new SecureRandom().nextBytes(bytes);
+            String session = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+            sessions.put(session, System.currentTimeMillis() + TimeUnit.HOURS.toMillis(12));
+            send(exchange, 200, "application/json", "{\"token\":\"" + session + "\"}");
             return;
         }
         if (!path.startsWith("/api/")) { send(exchange, 404, "text/plain", "Not found"); return; }
@@ -155,7 +180,46 @@ public final class WebDashboardManager {
     private boolean authorized(HttpExchange exchange) {
         String header = exchange.getRequestHeaders().getFirst("Authorization");
         if (header == null || !header.startsWith("Bearer ")) return false;
-        return constantTimeEquals(header.substring(7), plugin.getConfig().getString("web-dashboard.token", ""));
+        String session = header.substring(7);
+        Long expiry = sessions.get(session);
+        if (expiry == null) return false;
+        if (expiry < System.currentTimeMillis()) { sessions.remove(session); return false; }
+        return true;
+    }
+
+    private String publicOverviewJson() {
+        YamlConfiguration stats = YamlConfiguration.loadConfiguration(new java.io.File(plugin.getDataFolder(), "stats.yml"));
+        var playerSection = stats.getConfigurationSection("players");
+        int tracked = 0, kills = 0, deaths = 0;
+        if (playerSection != null) {
+            tracked = playerSection.getKeys(false).size();
+            for (String id : playerSection.getKeys(false)) {
+                kills += stats.getInt("players." + id + ".kills");
+                deaths += stats.getInt("players." + id + ".deaths");
+            }
+        }
+        YamlConfiguration clans = YamlConfiguration.loadConfiguration(new java.io.File(plugin.getDataFolder(), "clans.yml"));
+        var clanSection = clans.getConfigurationSection("clans");
+        StringBuilder clanJson = new StringBuilder("[");
+        boolean first = true;
+        if (clanSection != null) for (String key : clanSection.getKeys(false)) {
+            if (!first) clanJson.append(",");
+            first = false;
+            clanJson.append("{\"name\":\"").append(json(clans.getString("clans." + key + ".name", key)))
+                    .append("\",\"members\":").append(clans.getStringList("clans." + key + ".members").size())
+                    .append(",\"wins\":").append(clans.getInt("clans." + key + ".maceWins")).append("}");
+        }
+        clanJson.append("]");
+        YamlConfiguration economy = YamlConfiguration.loadConfiguration(new java.io.File(plugin.getDataFolder(), "economy.yml"));
+        var balances = economy.getConfigurationSection("balances");
+        double total = 0;
+        if (balances != null) for (String id : balances.getKeys(false)) total += economy.getDouble("balances." + id);
+        return "{\"server\":\"" + json(Bukkit.getName()) + "\",\"online\":" + Bukkit.getOnlinePlayers().size()
+                + ",\"maxPlayers\":" + Bukkit.getMaxPlayers() + ",\"trackedPlayers\":" + tracked
+                + ",\"kills\":" + kills + ",\"deaths\":" + deaths + ",\"clans\":" + clanJson
+                + ",\"clanCount\":" + (clanSection == null ? 0 : clanSection.getKeys(false).size())
+                + ",\"economyTotal\":" + String.format(Locale.US, "%.2f", total)
+                + ",\"currency\":\"" + json(plugin.getConfig().getString("economy.currency-name", "Coins")) + "\"}";
     }
 
     private String overviewJson() {
