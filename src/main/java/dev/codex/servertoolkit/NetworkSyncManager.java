@@ -279,6 +279,12 @@ public final class NetworkSyncManager implements Listener, PluginMessageListener
                 if (plugin.babyModeManager() != null) plugin.babyModeManager().startRoundFromProxy(roomId);
                 return;
             }
+            if ("BABY_ROLE".equals(operation)) {
+                UUID playerId = UUID.fromString(in.readUTF());
+                if (in.available() != 0 || !playerId.equals(carrier.getUniqueId())) return;
+                if (plugin.babyModeManager() != null) plugin.babyModeManager().reopenRoleMenu(carrier);
+                return;
+            }
 
             if ("SYNC_EXPORT_REQUEST".equals(operation)) {
                 String type = in.readUTF(); String target = in.readUTF();
