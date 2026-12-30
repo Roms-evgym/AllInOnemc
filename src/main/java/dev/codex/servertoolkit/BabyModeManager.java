@@ -419,11 +419,27 @@ public final class BabyModeManager implements Listener {
             player.sendMessage(color("&cNur Babys dürfen diese Waschmaschine benutzen."));
             return;
         }
-        Inventory inv = Bukkit.createInventory(null, 27, ChatColor.AQUA + "Waschmaschine");
-        inv.setItem(10, named(Material.WATER_BUCKET, "&b&lWaschgang starten", "&7Startet einen Waschgang."));
-        inv.setItem(13, named(Material.BUBBLE_COLUMN, "&3&lSchleudern", "&7Die Maschine schleudert."));
-        inv.setItem(16, named(Material.WHITE_WOOL, "&f&lWäsche herausnehmen", "&7Klick zum Abholen."));
+        Inventory inv = Bukkit.createInventory(null, 27, ChatColor.AQUA + "BABY-Gerät");
+        inv.setItem(10, named(Material.WATER_BUCKET, "&b&lAktivieren", "&7Starte das Gerät."));
+        inv.setItem(13, named(Material.REDSTONE, "&c&lTurbo-Modus", "&7Aktiviere den Spezialmodus."));
+        inv.setItem(16, named(Material.LIME_DYE, "&a&lFertig", "&7Schließe die Bedienung."));
         player.openInventory(inv);
+    }
+
+    @EventHandler public void onBabyDeviceClick(InventoryClickEvent event) {
+        if (!event.getView().getTitle().equals(ChatColor.AQUA + "BABY-Gerät")) return;
+        event.setCancelled(true);
+        if (!(event.getWhoClicked() instanceof Player player) || event.getCurrentItem() == null) return;
+        if (roles.get(player.getUniqueId()) != Role.BABY) { player.closeInventory(); return; }
+        if (event.getSlot() == 10) {
+            player.playSound(player.getLocation(), org.bukkit.Sound.BLOCK_BUBBLE_COLUMN_UPWARDS_INSIDE, 1f, 1.2f);
+            player.sendMessage(color("&bDas Gerät wurde aktiviert!"));
+            player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 20 * 8, 0));
+        } else if (event.getSlot() == 13) {
+            player.playSound(player.getLocation(), org.bukkit.Sound.BLOCK_PISTON_EXTEND, 1f, 1f);
+            player.sendMessage(color("&dTurbo-Modus aktiviert!"));
+            player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, 20 * 10, 1));
+        } else if (event.getSlot() == 16) player.closeInventory();
     }
 
     private String color(String value) { return ChatColor.translateAlternateColorCodes('&', value); }
