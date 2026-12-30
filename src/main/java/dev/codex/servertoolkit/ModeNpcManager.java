@@ -153,7 +153,7 @@ public final class ModeNpcManager implements Listener {
             String permission = npc.getString("edit-permission", "servertoolkit.npc.manage");
             if (!player.hasPermission(permission)) { player.sendMessage(color("&cDir fehlt: " + permission)); return; }
             List<String> actions = npc.getStringList("actions");
-            actions.add(args[2] + "|" + args[3] + "|" + args[4]);
+            actions.add(args[2] + "|" + args[3] + "|" + (args[4].equals("-") ? "" : args[4]));
             npc.set("actions", actions); save();
             player.sendMessage(color("&aMenü-Aktion hinzugefügt."));
             return;
