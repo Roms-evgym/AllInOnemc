@@ -139,9 +139,16 @@ final class SettingsManager implements Listener {
         }
     }
 
+    String exportData() { return data.saveToString(); }
+    void importData(String yaml) throws IOException {
+        data.loadFromString(yaml);
+        data.save(file);
+    }
     private void save() {
-        try { data.save(file); }
-        catch (IOException ex) { plugin.getLogger().severe("Could not save player settings: " + ex.getMessage()); }
+        try {
+            data.save(file);
+            if (plugin.networkSyncManager() != null) plugin.networkSyncManager().publishShared("settings", data.saveToString());
+        } catch (IOException ex) { plugin.getLogger().severe("Could not save player settings: " + ex.getMessage()); }
     }
 
     private record Setting(String key, String title, String description, boolean defaultValue) {}
