@@ -97,7 +97,7 @@ public final class WebDashboardManager {
         }
         if (path.equals("/api/login") && exchange.getRequestMethod().equals("POST")) {
             String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
-            String supplied = body.replaceAll("(?s).*\\"token\\"\\s*:\\s*\\"([^\\"]*)\\".*", "$1");
+            String supplied = extractJsonString(body, "token");
             if (constantTimeEquals(supplied, plugin.getConfig().getString("web-dashboard.token", ""))) {
                 send(exchange, 200, "application/json", "{\"ok\":true}");
             } else send(exchange, 401, "application/json", "{\"error\":\"Ungültiger Token\"}");
@@ -111,7 +111,7 @@ public final class WebDashboardManager {
         }
         if (path.equals("/api/action") && exchange.getRequestMethod().equals("POST")) {
             String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
-            String command = body.replaceAll("(?s).*\\"command\\"\\s*:\\s*\\"([^\\"]*)\\".*", "$1").trim();
+            String command = extractJsonString(body, "command").trim();
             if (!safeCommand(command)) { send(exchange, 400, "application/json", "{\"error\":\"Befehl nicht erlaubt\"}"); return; }
             String result = onMainThread(() -> {
                 boolean ok = Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command);
@@ -121,6 +121,26 @@ public final class WebDashboardManager {
             return;
         }
         send(exchange, 404, "application/json", "{\"error\":\"Nicht gefunden\"}");
+    }
+
+    private String extractJsonString(String body, String key) {
+        String marker = "\"" + key + "\"";
+        int keyAt = body.indexOf(marker);
+        if (keyAt < 0) return "";
+        int colon = body.indexOf(':', keyAt + marker.length());
+        if (colon < 0) return "";
+        int start = body.indexOf('"', colon + 1);
+        if (start < 0) return "";
+        StringBuilder value = new StringBuilder();
+        boolean escaped = false;
+        for (int i = start + 1; i < body.length(); i++) {
+            char ch = body.charAt(i);
+            if (escaped) { value.append(ch); escaped = false; }
+            else if (ch == 92) escaped = true;
+            else if (ch == 34) return value.toString();
+            else value.append(ch);
+        }
+        return "";
     }
 
     private boolean safeCommand(String command) {
@@ -200,9 +220,19 @@ public final class WebDashboardManager {
         return java.security.MessageDigest.isEqual(a.getBytes(StandardCharsets.UTF_8), b.getBytes(StandardCharsets.UTF_8));
     }
     private String json(String value) {
-        return value == null ? "" : value.replace("\", "\\\").replace("\"", "\\\"")
-                .replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t");
+        if (value == null) return "";
+        StringBuilder out = new StringBuilder();
+        for (int i = 0; i < value.length(); i++) {
+            char ch = value.charAt(i);
+            if (ch == 34 || ch == 92) out.append((char) 92).append(ch);
+            else if (ch == 10) out.append((char) 92).append('n');
+            else if (ch == 13) out.append((char) 92).append('r');
+            else if (ch == 9) out.append((char) 92).append('t');
+            else out.append(ch);
+        }
+        return out.toString();
     }
+
     private void send(HttpExchange exchange, int status, String type, String body) throws IOException {
         exchange.getResponseHeaders().set("Content-Type", type);
         exchange.getResponseHeaders().set("Cache-Control", "no-store");
