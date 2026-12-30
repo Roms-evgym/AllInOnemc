@@ -1,0 +1,214 @@
+package dev.codex.servertoolkit;
+
+import org.bukkit.Bukkit;
+import org.bukkit.ChatColor;
+import org.bukkit.Location;
+import org.bukkit.Material;
+import org.bukkit.NamespacedKey;
+import org.bukkit.World;
+import org.bukkit.configuration.ConfigurationSection;
+import org.bukkit.configuration.file.YamlConfiguration;
+import org.bukkit.entity.Entity;
+import org.bukkit.entity.EntityType;
+import org.bukkit.entity.Player;
+import org.bukkit.entity.Villager;
+import org.bukkit.event.EventHandler;
+import org.bukkit.event.Listener;
+import org.bukkit.event.entity.EntityCombustEvent;
+import org.bukkit.event.entity.EntityDamageEvent;
+import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.persistence.PersistentDataType;
+import org.bukkit.plugin.java.JavaPlugin;
+
+import java.io.File;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
+
+public final class ModeNpcManager implements Listener {
+    private final JavaPlugin plugin;
+    private final NamespacedKey npcKey;
+    private final File file;
+    private final YamlConfiguration data;
+
+    public ModeNpcManager(JavaPlugin plugin) {
+        this.plugin = plugin;
+        this.npcKey = new NamespacedKey(plugin, "mode_npc_id");
+        this.file = new File(plugin.getDataFolder(), "mode-npcs.yml");
+        this.data = YamlConfiguration.loadConfiguration(file);
+        Bukkit.getPluginManager().registerEvents(this, plugin);
+        loadNpcs();
+    }
+
+    private void loadNpcs() {
+        ConfigurationSection section = data.getConfigurationSection("npcs");
+        if (section == null) return;
+        for (String id : section.getKeys(false)) {
+            String worldName = data.getString("npcs." + id + ".world", "");
+            World world = Bukkit.getWorld(worldName);
+            if (world == null) continue;
+            try {
+                UUID uuid = UUID.fromString(id);
+                Entity entity = Bukkit.getEntity(uuid);
+                if (entity instanceof Villager villager) configure(villager, id);
+            } catch (IllegalArgumentException ignored) { }
+        }
+    }
+
+    public void handleCommand(Player player, String[] args) {
+        if (args.length == 0 || args[0].equalsIgnoreCase("help")) {
+            player.sendMessage(color("&6/modenpc create <modus> &7- NPC an deiner Position erstellen"));
+            player.sendMessage(color("&6/modenpc edit <id> &7- NPC-Menü und Rangrecht bearbeiten"));
+            player.sendMessage(color("&6/modenpc remove <id> &7- NPC entfernen"));
+            player.sendMessage(color("&6/modenpc list &7- NPC-IDs anzeigen"));
+            return;
+        }
+        if (!player.hasPermission("servertoolkit.npc.manage")) {
+            player.sendMessage(color("&cDafür brauchst du die Berechtigung servertoolkit.npc.manage."));
+            return;
+        }
+        if (args[0].equalsIgnoreCase("create") && args.length >= 2) {
+            String mode = args[1].toUpperCase(Locale.ROOT);
+            if (!List.of("SURVIVAL", "LOBBY", "LIFESTEAL", "BABY", "EVENT").contains(mode)) {
+                player.sendMessage(color("&cModus: SURVIVAL, LOBBY, LIFESTEAL, BABY oder EVENT."));
+                return;
+            }
+            Villager villager = (Villager) player.getWorld().spawnEntity(player.getLocation(), EntityType.VILLAGER);
+            String id = UUID.randomUUID().toString().substring(0, 8);
+            data.set("npcs." + id + ".mode", mode);
+            data.set("npcs." + id + ".world", player.getWorld().getName());
+            data.set("npcs." + id + ".x", player.getLocation().getX());
+            data.set("npcs." + id + ".y", player.getLocation().getY());
+            data.set("npcs." + id + ".z", player.getLocation().getZ());
+            data.set("npcs." + id + ".name", defaultName(mode));
+            data.set("npcs." + id + ".edit-permission", "servertoolkit.npc.manage");
+            data.set("npcs." + id + ".actions", defaultActions(mode));
+            configure(villager, id);
+            save();
+            player.sendMessage(color("&aNPC erstellt: &e" + id + " &7(" + mode + ")"));
+            return;
+        }
+        if (args[0].equalsIgnoreCase("list")) {
+            ConfigurationSection section = data.getConfigurationSection("npcs");
+            if (section == null || section.getKeys(false).isEmpty()) player.sendMessage(color("&7Keine Mode-NPCs vorhanden."));
+            else for (String id : section.getKeys(false))
+                player.sendMessage(color("&e" + id + " &7- " + data.getString("npcs." + id + ".mode")));
+            return;
+        }
+        if (args[0].equalsIgnoreCase("remove") && args.length >= 2) {
+            String id = args[1];
+            ConfigurationSection npc = data.getConfigurationSection("npcs." + id);
+            if (npc == null) { player.sendMessage(color("&cNPC nicht gefunden.")); return; }
+            UUID uuid = UUID.fromString(npc.getString("entity", ""));
+            Entity entity = Bukkit.getEntity(uuid);
+            if (entity != null) entity.remove();
+            data.set("npcs." + id, null);
+            save();
+            player.sendMessage(color("&aNPC entfernt."));
+            return;
+        }
+        if (args[0].equalsIgnoreCase("edit") && args.length >= 2) {
+            openEditor(player, args[1]);
+            return;
+        }
+        player.sendMessage(color("&cUngültiger Befehl. /modenpc help"));
+    }
+
+    private void openEditor(Player player, String id) {
+        ConfigurationSection npc = data.getConfigurationSection("npcs." + id);
+        if (npc == null) { player.sendMessage(color("&cNPC nicht gefunden.")); return; }
+        String permission = npc.getString("edit-permission", "servertoolkit.npc.manage");
+        if (!player.hasPermission(permission)) { player.sendMessage(color("&cDir fehlt: " + permission)); return; }
+        Inventory inv = Bukkit.createInventory(null, 27, ChatColor.DARK_AQUA + "NPC bearbeiten: " + id);
+        inv.setItem(10, item(Material.NAME_TAG, "&eName ändern", "&7Aktuell: " + npc.getString("name")));
+        inv.setItem(12, item(Material.COMMAND_BLOCK, "&bMenü-Aktionen", "&7Aktionen stehen in mode-npcs.yml"));
+        inv.setItem(14, item(Material.TRIPWIRE_HOOK, "&cEditier-Rangrecht", "&7Aktuell: " + permission));
+        inv.setItem(16, item(Material.BARRIER, "&4NPC löschen", "&7Entfernt diesen NPC"));
+        inv.setItem(22, item(Material.PAPER, "&fID: " + id, "&7Modus: " + npc.getString("mode")));
+        player.openInventory(inv);
+        player.sendMessage(color("&7Zum Bearbeiten von Name, Aktionen und edit-permission: &emode-npcs.yml"));
+    }
+
+    @EventHandler public void onNpcClick(PlayerInteractEntityEvent event) {
+        if (!(event.getRightClicked() instanceof Villager villager)) return;
+        String id = villager.getPersistentDataContainer().get(npcKey, PersistentDataType.STRING);
+        if (id == null) return;
+        event.setCancelled(true);
+        Player player = event.getPlayer();
+        ConfigurationSection npc = data.getConfigurationSection("npcs." + id);
+        if (npc == null) return;
+        Inventory inv = Bukkit.createInventory(null, 27, ChatColor.DARK_AQUA + npc.getString("name", "Modus"));
+        List<String> actions = npc.getStringList("actions");
+        for (int i = 0; i < Math.min(7, actions.size()); i++) {
+            String[] parts = actions.get(i).split("\\|", 3);
+            String label = parts.length > 0 ? parts[0] : "Spielen";
+            String command = parts.length > 1 ? parts[1] : "";
+            String permission = parts.length > 2 ? parts[2] : "";
+            ItemStack stack = item(Material.NETHER_STAR, "&a" + label, "&7Klicken zum Ausführen", permission.isBlank() ? "&aFür alle Spieler" : "&eRangrecht: " + permission);
+            ItemMeta meta = stack.getItemMeta();
+            meta.getPersistentDataContainer().set(new NamespacedKey(plugin, "mode_npc_action"), PersistentDataType.STRING, command);
+            stack.setItemMeta(meta);
+            inv.setItem(10 + i, stack);
+        }
+        player.openInventory(inv);
+    }
+
+    @EventHandler public void onMenuClick(org.bukkit.event.inventory.InventoryClickEvent event) {
+        if (!(event.getWhoClicked() instanceof Player player)) return;
+        String title = event.getView().getTitle();
+        if (!title.startsWith(ChatColor.DARK_AQUA.toString())) return;
+        if (title.startsWith(ChatColor.DARK_AQUA + "NPC bearbeiten:")) { event.setCancelled(true); return; }
+        ItemStack stack = event.getCurrentItem();
+        if (stack == null || !stack.hasItemMeta()) return;
+        String command = stack.getItemMeta().getPersistentDataContainer().get(new NamespacedKey(plugin, "mode_npc_action"), PersistentDataType.STRING);
+        if (command == null) return;
+        event.setCancelled(true);
+        String permission = stack.getItemMeta().getLore() == null ? "" : stack.getItemMeta().getLore().stream().filter(x -> ChatColor.stripColor(x).startsWith("Rangrecht:")).findFirst().orElse("");
+        if (!permission.isBlank()) {
+            String node = ChatColor.stripColor(permission).substring("Rangrecht:".length()).trim();
+            if (!player.hasPermission(node)) { player.sendMessage(color("&cDafür fehlt dir der Rang: " + node)); return; }
+        }
+        player.closeInventory();
+        if (!command.isBlank()) player.performCommand(command.startsWith("/") ? command.substring(1) : command);
+    }
+
+    private void configure(Villager villager, String id) {
+        villager.setAI(false);
+        villager.setInvulnerable(true);
+        villager.setSilent(true);
+        villager.setPersistent(true);
+        villager.setRemoveWhenFarAway(false);
+        villager.setProfession(Villager.Profession.NONE);
+        villager.setCustomNameVisible(true);
+        villager.getPersistentDataContainer().set(npcKey, PersistentDataType.STRING, id);
+        villager.setCustomName(color(data.getString("npcs." + id + ".name", "Modus")));
+        data.set("npcs." + id + ".entity", villager.getUniqueId().toString());
+    }
+
+    private List<String> defaultActions(String mode) {
+        return switch (mode) {
+            case "LOBBY" -> List.of("Server auswählen|servers|", "Survival spielen|server survival|", "Zurück zum Hub|hub|");
+            case "LIFESTEAL" -> List.of("Lifesteal spielen|server lifesteal|", "Herzen ansehen|hearts|", "Shop öffnen|shop|");
+            case "BABY" -> List.of("BABY spielen|baby role|", "Rolle wählen|baby role|");
+            case "EVENT" -> List.of("Event beitreten|event join|", "Event-Info|event|");
+            default -> List.of("Survival spielen|server survival|", "Shop öffnen|shop|", "Auktionshaus|ah|");
+        };
+    }
+
+    private String defaultName(String mode) { return switch (mode) {
+        case "LOBBY" -> "&b&lLOBBY"; case "LIFESTEAL" -> "&c&lLIFESTEAL"; case "BABY" -> "&d&lBABY"; case "EVENT" -> "&6&lEVENT"; default -> "&a&lSURVIVAL";
+    }; }
+    private ItemStack item(Material material, String name, String... lore) {
+        ItemStack stack = new ItemStack(material); ItemMeta meta = stack.getItemMeta();
+        meta.setDisplayName(color(name)); meta.setLore(java.util.Arrays.stream(lore).map(this::color).toList()); stack.setItemMeta(meta); return stack;
+    }
+    private String color(String value) { return ChatColor.translateAlternateColorCodes('&', value == null ? "" : value); }
+    private void save() { try { data.save(file); } catch (IOException ex) { plugin.getLogger().severe("Mode-NPC-Datei konnte nicht gespeichert werden: " + ex.getMessage()); } }
+    @EventHandler public void protectDamage(EntityDamageEvent event) { if (event.getEntity() instanceof Villager villager && villager.getPersistentDataContainer().has(npcKey, PersistentDataType.STRING)) event.setCancelled(true); }
+    @EventHandler public void protectFire(EntityCombustEvent event) { if (event.getEntity() instanceof Villager villager && villager.getPersistentDataContainer().has(npcKey, PersistentDataType.STRING)) event.setCancelled(true); }
+}
