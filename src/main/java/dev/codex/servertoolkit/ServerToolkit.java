@@ -417,6 +417,7 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
     private String commandPermission(String name) {
         return switch (name) {
             case "settings" -> "servertoolkit.command.settings";
+            case "sync" -> "servertoolkit.sync";
             case "menu" -> "servertoolkit.menu.open";
             case "atlas" -> "atlas.view";
             case "stats" -> "servertoolkit.command.stats";
