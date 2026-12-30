@@ -1,0 +1,28 @@
+name: Publish AllInOne resource pack
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "resource-pack/**"
+      - ".github/workflows/publish-resource-pack.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Build resource pack ZIP
+        run: |
+          cd resource-pack
+          zip -r ../resource-pack.zip . -x "*.DS_Store"
+      - name: Commit downloadable ZIP
+        uses: stefanzweifel/git-auto-commit-action@v5
+        with:
+          commit_message: "Publish generated resource-pack.zip"
+          file_pattern: resource-pack.zip
