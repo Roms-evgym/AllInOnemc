@@ -130,6 +130,9 @@ public final class EconomyManager {
         if (player != null && plugin.utilityManager() != null) {
             plugin.utilityManager().updateScoreboard(player);
             if (plugin.networkSyncManager() != null) plugin.networkSyncManager().publish(player);
+        } else if (plugin.networkSyncManager() != null) {
+            Player carrier = Bukkit.getOnlinePlayers().stream().findFirst().orElse(null);
+            plugin.networkSyncManager().publishMoney(carrier, uuid, amount(value));
         }
     }
 
