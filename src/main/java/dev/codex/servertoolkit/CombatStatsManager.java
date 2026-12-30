@@ -306,7 +306,7 @@ public final class CombatStatsManager implements Listener {
         String details = "Kills: " + stats.getInt(path + ".kills")
                 + "\nDeaths: " + stats.getInt(path + ".deaths")
                 + "\nPlaytime: " + formatDuration(playtime)
-                + (plugin.isLifestealMode() ? "\nHerzen: " + hearts(id) : "");
+                + (plugin.isLifestealMode() ? "\nHerzen: " + formatHalfHearts(heartUnits(id)) : "");
         plugin.popupMenuManager().showInfoDialog(viewer, "Stats von " + name, details);
     }
 
