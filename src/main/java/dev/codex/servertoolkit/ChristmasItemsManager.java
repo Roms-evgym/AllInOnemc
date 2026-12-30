@@ -66,7 +66,25 @@ public final class ChristmasItemsManager implements Listener {
             "assets/minecraft/textures/item/frost_blade.png",
             "assets/minecraft/textures/item/snow_globe.png",
             "assets/minecraft/textures/item/gift.png",
-            "assets/minecraft/textures/item/holiday_hammer.png"
+            "assets/minecraft/textures/item/holiday_hammer.png",
+            "assets/minecraft/models/item/baby_washing_machine.json",
+            "assets/minecraft/models/item/baby_fridge.json",
+            "assets/minecraft/models/item/baby_crib.json",
+            "assets/minecraft/models/item/baby_bathtub.json",
+            "assets/minecraft/models/item/baby_toybox.json",
+            "assets/minecraft/models/item/baby_bouncer.json",
+            "assets/minecraft/items/dispenser.json",
+            "assets/minecraft/items/iron_block.json",
+            "assets/minecraft/items/white_bed.json",
+            "assets/minecraft/items/cauldron.json",
+            "assets/minecraft/items/jukebox.json",
+            "assets/minecraft/items/slime_block.json",
+            "assets/minecraft/textures/item/baby_washing_machine.png",
+            "assets/minecraft/textures/item/baby_fridge.png",
+            "assets/minecraft/textures/item/baby_crib.png",
+            "assets/minecraft/textures/item/baby_bathtub.png",
+            "assets/minecraft/textures/item/baby_toybox.png",
+            "assets/minecraft/textures/item/baby_bouncer.png"
         };
         try {
             Path output = plugin.getDataFolder().toPath().resolve("christmas-resource-pack.zip");
