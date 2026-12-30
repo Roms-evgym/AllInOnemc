@@ -267,8 +267,8 @@ public final class NetworkSyncManager implements Listener, PluginMessageListener
                 String ownerId = in.readUTF();
                 int maxPlayers = in.readInt();
                 boolean running = in.readBoolean();
-                if (in.available() != 0 || !playerId.equals(carrier.getUniqueId())
-                        || roomId.length() > 64 || ownerId.length() > 64 || maxPlayers < 2 || maxPlayers > 32) return;
+                if (in.available() != 0 || roomId.length() > 64
+                        || ownerId.length() > 64 || maxPlayers < 2 || maxPlayers > 32) return;
                 if (plugin.babyModeManager() != null)
                     plugin.babyModeManager().networkJoin(playerId, roomId, maxPlayers, running);
                 return;
@@ -281,8 +281,10 @@ public final class NetworkSyncManager implements Listener, PluginMessageListener
             }
             if ("BABY_ROLE".equals(operation)) {
                 UUID playerId = UUID.fromString(in.readUTF());
-                if (in.available() != 0 || !playerId.equals(carrier.getUniqueId())) return;
-                if (plugin.babyModeManager() != null) plugin.babyModeManager().reopenRoleMenu(carrier);
+                if (in.available() != 0) return;
+                Player target = Bukkit.getPlayer(playerId);
+                if (target != null && plugin.babyModeManager() != null)
+                    plugin.babyModeManager().reopenRoleMenu(target);
                 return;
             }
 
