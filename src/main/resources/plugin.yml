@@ -207,7 +207,14 @@ commands:
     description: Platziert eine konfigurierbare Erzader unter dir.
     usage: /fakore <erz> [anzahl]
     permission: servertoolkit.admin
+  sync:
+    description: Synchronisiert einen einzelnen Datentyp zwischen Netzwerkservern.
+    usage: /sync <rank|ranksettings|codes|clan|settings|money|bounty> <Quellserver> <Zielserver>
+    permission: servertoolkit.sync
 permissions:
+  servertoolkit.sync:
+    description: Darf ausgewählte Daten zwischen Netzwerkservern synchronisieren.
+    default: op
   atlas.view:
     description: Darf gespeicherte Atlas-Replays ansehen.
     default: op
