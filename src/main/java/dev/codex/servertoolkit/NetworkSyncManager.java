@@ -86,6 +86,7 @@ public final class NetworkSyncManager implements Listener, PluginMessageListener
     private void publishAllShared() {
         // Rank definitions are seeded explicitly with /sync ranksettings; do not let
         // a default lobby configuration overwrite a customized survival setup.
+        publishShared("stats", exportShared("stats"));
         publishShared("codes", exportShared("codes"));
         publishShared("clan", exportShared("clan"));
         publishShared("settings", exportShared("settings"));
@@ -116,6 +117,7 @@ public final class NetworkSyncManager implements Listener, PluginMessageListener
             case "codes" -> plugin.redeemCodeManager().exportData();
             case "clan" -> plugin.clanManager().exportData();
             case "settings" -> plugin.settingsManager().exportData();
+            case "stats" -> plugin.combatStatsManager().exportData();
             default -> null;
         };
     }
@@ -126,6 +128,7 @@ public final class NetworkSyncManager implements Listener, PluginMessageListener
             case "codes" -> plugin.redeemCodeManager().importData(payload);
             case "clan" -> plugin.clanManager().importData(payload);
             case "settings" -> plugin.settingsManager().importData(payload);
+            case "stats" -> plugin.combatStatsManager().importData(payload);
             default -> throw new IOException("unknown shared data type");
         }
     }
@@ -245,7 +248,7 @@ public final class NetworkSyncManager implements Listener, PluginMessageListener
 
             if ("SYNC_EXPORT_REQUEST".equals(operation)) {
                 String type = in.readUTF(); String target = in.readUTF();
-                if (in.available() != 0 || !type.matches("ranksettings|codes|clan|settings")
+                if (in.available() != 0 || !type.matches("ranksettings|codes|clan|settings|stats")
                         || !target.matches("[A-Za-z0-9_-]{1,32}")) return;
                 String raw = exportShared(type);
                 if (raw == null) return;
