@@ -6,7 +6,9 @@ mode: SURVIVAL
 
 # BABY-Modus: auf dem dedizierten BABY-Backend mode: BABY setzen.
 baby:
-  lobby-world: ""
+  lobby-world: "baby_lobby"
+  arena-world: "baby_arena"
+  map-generated: false
   round-seconds: 180
 
 # Standardzustand für Content-Pranks bei Spielern ohne eigene Einstellung.
