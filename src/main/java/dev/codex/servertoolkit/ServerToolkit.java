@@ -33,7 +33,7 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
     private boolean lifestealMode;
     private boolean babyMode;
     private BabyModeManager babyModeManager;
-    private ModeNpcManager modeNpcManager;\n    private EmbeddedResourcePackHost embeddedResourcePackHost;
+    private ModeNpcManager modeNpcManager;
     private LifestealManager lifestealManager;
     private ClanManager clanManager;
     private ClanDuelManager clanDuelManager;
@@ -105,7 +105,7 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
         combatStatsManager = new CombatStatsManager(this);
         if (lifestealMode) lifestealManager = new LifestealManager(this, combatStatsManager);
         if (babyMode) babyModeManager = new BabyModeManager(this);
-        modeNpcManager = new ModeNpcManager(this);\n        embeddedResourcePackHost = new EmbeddedResourcePackHost(this);\n        embeddedResourcePackHost.start();
+        modeNpcManager = new ModeNpcManager(this);
         controlManager = new ControlManager(this);
         christmasItemsManager = new ChristmasItemsManager(this);
         sitManager = new SitManager(this);
