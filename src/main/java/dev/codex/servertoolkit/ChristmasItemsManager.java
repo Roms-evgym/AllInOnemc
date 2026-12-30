@@ -87,19 +87,19 @@ public final class ChristmasItemsManager implements Listener {
             "assets/minecraft/textures/item/baby_bouncer.png",
             "assets/minecraft/textures/block/baby_washing_machine.png",
             "assets/minecraft/textures/block/baby_washing_machine_side.png",
-            "assets/minecraft/textures/block/baby_washing_machine_top.png"
+            "assets/minecraft/textures/block/baby_washing_machine_top.png",
             "assets/minecraft/textures/block/baby_fridge.png",
             "assets/minecraft/textures/block/baby_fridge_side.png",
-            "assets/minecraft/textures/block/baby_fridge_top.png"
+            "assets/minecraft/textures/block/baby_fridge_top.png",
             "assets/minecraft/textures/block/baby_crib.png",
             "assets/minecraft/textures/block/baby_crib_side.png",
-            "assets/minecraft/textures/block/baby_crib_top.png"
+            "assets/minecraft/textures/block/baby_crib_top.png",
             "assets/minecraft/textures/block/baby_bathtub.png",
             "assets/minecraft/textures/block/baby_bathtub_side.png",
-            "assets/minecraft/textures/block/baby_bathtub_top.png"
+            "assets/minecraft/textures/block/baby_bathtub_top.png",
             "assets/minecraft/textures/block/baby_toybox.png",
             "assets/minecraft/textures/block/baby_toybox_side.png",
-            "assets/minecraft/textures/block/baby_toybox_top.png"
+            "assets/minecraft/textures/block/baby_toybox_top.png",
             "assets/minecraft/textures/block/baby_bouncer.png",
             "assets/minecraft/textures/block/baby_bouncer_side.png",
             "assets/minecraft/textures/block/baby_bouncer_top.png"
