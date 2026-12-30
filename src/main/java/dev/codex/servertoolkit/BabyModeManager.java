@@ -234,7 +234,8 @@ public final class BabyModeManager implements Listener {
     @EventHandler(priority = EventPriority.HIGHEST, ignoreCancelled = true)
     public void onLethalDamage(EntityDamageEvent event) {
         if (!plugin.isBabyMode() || !roundStarted || roundFinished || !(event.getEntity() instanceof Player baby)) return;
-        if (roles.get(baby.getUniqueId()) != Role.BABY || eliminated.contains(baby.getUniqueId()) || dyingTasks.containsKey(baby.getUniqueId())) return;
+        if (roles.get(baby.getUniqueId()) != Role.BABY || eliminated.contains(baby.getUniqueId())) return;
+        if (dyingTasks.containsKey(baby.getUniqueId())) { event.setCancelled(true); return; }
         if (baby.getHealth() - event.getFinalDamage() > 0.0) return;
         event.setCancelled(true);
         startDyingCountdown(baby);
