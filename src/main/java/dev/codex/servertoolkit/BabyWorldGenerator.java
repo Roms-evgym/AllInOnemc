@@ -80,7 +80,7 @@ public final class BabyWorldGenerator {
             arena.getBlockAt(68, y + 1, z).setType(Material.QUARTZ_WALL, false);
         }
         for (int x : new int[]{-55, -42, 42, 55}) {
-            fill(arena, x - 2, y + 1, -58, x + 2, y + 4, -54, Material.LEAF_BLOCK);
+            fill(arena, x - 2, y + 1, -58, x + 2, y + 4, -54, Material.OAK_LEAVES);
             arena.getBlockAt(x, y + 5, -56).setType(Material.SEA_LANTERN, false);
         }
         // Main two-storey modern villa.
