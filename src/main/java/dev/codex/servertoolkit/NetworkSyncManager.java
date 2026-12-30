@@ -54,6 +54,12 @@ public final class NetworkSyncManager implements Listener, PluginMessageListener
     }
 
 
+
+    public void publishBabyRunning(Player carrier, String roomId) {
+        if (carrier == null || !carrier.isOnline() || roomId == null) return;
+        send(carrier, out -> { out.writeUTF("BABY_RUNNING"); out.writeUTF(roomId); });
+    }
+
     public void publishRank(Player carrier, UUID target, String rank) {
         if (carrier == null || !carrier.isOnline() || target == null || rank == null) return;
         send(carrier, out -> { out.writeUTF("RANK_SET"); out.writeUTF(target.toString()); out.writeUTF(rank); });
@@ -261,6 +267,12 @@ public final class NetworkSyncManager implements Listener, PluginMessageListener
                         || roomId.length() > 64 || ownerId.length() > 64 || maxPlayers < 2 || maxPlayers > 32) return;
                 if (plugin.babyModeManager() != null)
                     plugin.babyModeManager().networkJoin(playerId, roomId, maxPlayers, running);
+                return;
+            }
+            if ("BABY_START".equals(operation)) {
+                String roomId = in.readUTF();
+                if (in.available() != 0 || roomId.length() > 64) return;
+                if (plugin.babyModeManager() != null) plugin.babyModeManager().startRoundFromProxy(roomId);
                 return;
             }
 
