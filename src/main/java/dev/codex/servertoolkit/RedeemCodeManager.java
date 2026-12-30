@@ -129,9 +129,16 @@ public final class RedeemCodeManager {
         return code.matches("[a-z0-9_-]{3,32}") ? code : null;
     }
 
+    String exportData() { return data.saveToString(); }
+    void importData(String yaml) throws IOException {
+        data.loadFromString(yaml);
+        data.save(file);
+    }
     private void save() {
-        try { data.save(file); }
-        catch (IOException ex) { plugin.getLogger().severe("codes.yml konnte nicht gespeichert werden: " + ex.getMessage()); }
+        try {
+            data.save(file);
+            if (plugin.networkSyncManager() != null) plugin.networkSyncManager().publishShared("codes", data.saveToString());
+        } catch (IOException ex) { plugin.getLogger().severe("codes.yml konnte nicht gespeichert werden: " + ex.getMessage()); }
     }
 
     private String color(String text) { return ChatColor.translateAlternateColorCodes('&', text); }
