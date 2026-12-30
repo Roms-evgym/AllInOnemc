@@ -409,53 +409,171 @@ public final class MarketManager implements CommandExecutor, Listener {
         showOrders(player);
     }
 
-    private void showOrders(Player player) { showOrders(player, 0, "newest", ""); }
 
-    private void showOrders(Player player, int page, String sort, String query) {
-        ConfigurationSection orders = data.getConfigurationSection("orders");
+    private void showOrders(Player player) { openOrdersHome(player); }
+
+    private void openOrdersHome(Player player) {
+        OrdersBrowserHolder holder = new OrdersBrowserHolder("home");
+        holder.inventory = Bukkit.createInventory(holder, 54, GuiStyle.title("Spieler-Aufträge"));
+        addControl(holder.inventory, 20, Material.HOPPER, "&aItems verkaufen", "browse_sell");
+        addControl(holder.inventory, 24, Material.CHEST, "&eAuftrag erstellen", "browse_create");
+        addControl(holder.inventory, 49, Material.BARRIER, "&cSchließen", "close");
+        GuiStyle.frame(holder.inventory);
+        player.openInventory(holder.inventory);
+    }
+
+    private List<ItemStack> availableOrderItems(Player player, String mode, String query) {
+        List<ItemStack> items = new ArrayList<>();
+        if (mode.equals("sell")) {
+            for (ItemStack stack : player.getInventory().getStorageContents()) addUniqueItem(items, stack);
+        } else {
+            for (Material material : Material.values()) {
+                if (!material.isItem() || material.isAir()) continue;
+                addUniqueItem(items, new ItemStack(material));
+            }
+            for (ItemStack stack : player.getInventory().getStorageContents()) {
+                if (stack != null && isCustomItem(stack)) addUniqueItem(items, stack);
+            }
+            ConfigurationSection orders = data.getConfigurationSection("orders");
+            if (orders != null) for (String id : orders.getKeys(false)) addUniqueItem(items, readItem("orders." + id + ".item"));
+        }
+        items.removeIf(item -> !itemLabel(item).toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT))
+                && !item.getType().name().toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT)));
+        items.sort(Comparator.comparing(item -> itemLabel(item).toLowerCase(Locale.ROOT)));
+        return items;
+    }
+
+    private boolean isCustomItem(ItemStack item) {
+        if (item == null || item.getType().isAir() || !item.hasItemMeta()) return false;
+        ItemMeta meta = item.getItemMeta();
+        return meta.hasDisplayName() || meta.hasLore() || meta.hasCustomModelData()
+                || !meta.getPersistentDataContainer().getKeys().isEmpty();
+    }
+
+    private void addUniqueItem(List<ItemStack> items, ItemStack candidate) {
+        if (candidate == null || candidate.getType().isAir()) return;
+        ItemStack sample = candidate.clone(); sample.setAmount(1);
+        for (ItemStack existing : items) if (existing.isSimilar(sample)) return;
+        items.add(sample);
+    }
+
+    private void openItemBrowser(Player player, String mode, int page, String query) {
+        List<ItemStack> items = availableOrderItems(player, mode, query);
+        int pageSize = 28, pages = Math.max(1, (items.size() + pageSize - 1) / pageSize);
+        int current = Math.max(0, Math.min(page, pages - 1));
+        OrdersBrowserHolder holder = new OrdersBrowserHolder(mode);
+        holder.page = current; holder.query = query;
+        holder.inventory = Bukkit.createInventory(holder, 54, GuiStyle.title(mode.equals("sell") ? "Items verkaufen" : "Auftrag erstellen"));
+        int[] slots = {10,11,12,13,14,15,16,19,20,21,22,23,24,25,28,29,30,31,32,33,34,37,38,39,40,41,42,43};
+        for (int i = current * pageSize; i < Math.min(items.size(), (current + 1) * pageSize); i++) {
+            ItemStack icon = items.get(i).clone();
+            ItemMeta meta = icon.getItemMeta();
+            List<String> lore = meta.hasLore() ? new ArrayList<>(meta.getLore()) : new ArrayList<>();
+            lore.add("§7Klicken zum Auswählen");
+            if (mode.equals("sell")) lore.add("§8Im Inventar: " + countExactItems(player, icon));
+            meta.setLore(lore); icon.setItemMeta(meta);
+            int slot = slots[i - current * pageSize];
+            holder.inventory.setItem(slot, icon);
+            holder.items.put(slot, items.get(i).clone());
+        }
+        addControl(holder.inventory, 45, Material.ARROW, "&eZurück", "home");
+        addControl(holder.inventory, 47, Material.COMPASS, "&bSuche", "search");
+        addControl(holder.inventory, 49, Material.PAPER, "&f" + (query.isEmpty() ? "Alle Items" : query), "noop");
+        addControl(holder.inventory, 51, Material.ARROW, "&eWeiter", "next");
+        addControl(holder.inventory, 53, Material.BARRIER, "&cSchließen", "close");
+        if (current == 0) holder.inventory.setItem(45, namedItem(Material.GRAY_STAINED_GLASS_PANE, "&8Zurück"));
+        if (current + 1 >= pages) holder.inventory.setItem(51, namedItem(Material.GRAY_STAINED_GLASS_PANE, "&8Keine weitere Seite"));
+        GuiStyle.frame(holder.inventory);
+        player.openInventory(holder.inventory);
+    }
+
+    private ItemStack namedItem(Material material, String name) {
+        ItemStack item = new ItemStack(material); ItemMeta meta = item.getItemMeta();
+        meta.setDisplayName(color(name)); item.setItemMeta(meta); return item;
+    }
+
+    private void openMatchingOrders(Player player, ItemStack selected, int page) {
         List<String> ids = new ArrayList<>();
+        ConfigurationSection orders = data.getConfigurationSection("orders");
         if (orders != null) for (String id : orders.getKeys(false)) {
-            String path = "orders." + id;
-            String materialName = data.getString(path + ".material", "STONE");
-            String owner = data.getString(path + ".ownerName", "Spieler");
-            if ((materialName + " " + owner + " " + id).toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT))) ids.add(id);
+            ItemStack wanted = readItem("orders." + id + ".item");
+            if (wanted == null) {
+                Material material = Material.matchMaterial(data.getString("orders." + id + ".material", ""));
+                if (material != null) wanted = new ItemStack(material);
+            }
+            if (wanted != null && selected.isSimilar(wanted)
+                    && !data.getString("orders." + id + ".owner", "").equals(player.getUniqueId().toString())) ids.add(id);
         }
-        Comparator<String> comparator = switch (sort) {
-            case "price_low" -> Comparator.comparingDouble(this::orderUnitPrice);
-            case "price_high" -> Comparator.comparingDouble((String id) -> orderUnitPrice(id)).reversed();
-            case "name" -> Comparator.comparing(id -> data.getString("orders." + id + ".material", ""));
-            default -> Comparator.comparingInt(this::parseAuctionId).reversed();
-        };
-        ids.sort(comparator);
-        int pageSize = 12;
-        int pages = Math.max(1, (ids.size() + pageSize - 1) / pageSize);
-        int currentPage = Math.max(0, Math.min(page, pages - 1));
-        List<PopupMenuManager.MenuOption> options = new ArrayList<>();
-        int start = currentPage * pageSize;
-        for (int index = start; index < Math.min(ids.size(), start + pageSize); index++) {
-            String id = ids.get(index);
-            String path = "orders." + id;
-            String owner = data.getString(path + ".ownerName", "Spieler");
-            String material = data.getString(path + ".material", "STONE");
-            int amount = data.getInt(path + ".amount");
-            double reward = orderUnitPrice(id);
-            ItemStack sample = readItem(path + ".item");
-            String itemName = sample == null ? material : itemLabel(sample);
-            options.add(new PopupMenuManager.MenuOption(
-                    "§e#" + id + " §f" + amount + "x " + itemName + " §a" + reward + " Coins/Stück",
-                    "Auftrag von " + owner + " · Zum Erfüllen auswählen",
-                    () -> fillOrder(player, new String[]{"fill", id})));
+        ids.sort(Comparator.comparingDouble((String id) -> orderUnitPrice(id)).reversed());
+        int pageSize = 28, pages = Math.max(1, (ids.size() + pageSize - 1) / pageSize);
+        int current = Math.max(0, Math.min(page, pages - 1));
+        OrdersBrowserHolder holder = new OrdersBrowserHolder("matches");
+        holder.page = current; holder.selected = selected.clone();
+        holder.inventory = Bukkit.createInventory(holder, 54, GuiStyle.title("Passende Kaufaufträge"));
+        int[] slots = {10,11,12,13,14,15,16,19,20,21,22,23,24,25,28,29,30,31,32,33,34,37,38,39,40,41,42,43};
+        for (int i=current*pageSize;i<Math.min(ids.size(),(current+1)*pageSize);i++) {
+            String id=ids.get(i), path="orders."+id;
+            ItemStack icon=selected.clone(); icon.setAmount(Math.min(64, data.getInt(path+".amount")));
+            ItemMeta meta=icon.getItemMeta(); meta.setDisplayName("§a#"+id+" §f"+itemLabel(selected));
+            meta.setLore(List.of("§7Menge offen: §f"+data.getInt(path+".amount"),"§7Stückpreis: §e"+orderUnitPrice(id)+" Coins","§7Auftrag von: §f"+data.getString(path+".ownerName","Spieler"),"§eKlicken zum Erfüllen"));
+            icon.setItemMeta(meta); int slot=slots[i-current*pageSize]; holder.inventory.setItem(slot,icon); holder.orderIds.put(slot,id);
         }
-        if (ids.isEmpty()) options.add(new PopupMenuManager.MenuOption("§7Keine Aufträge", "Derzeit gibt es keine passenden Spieler-Aufträge.", () -> {}));
-        options.add(new PopupMenuManager.MenuOption("§aNeuen Auftrag erstellen", "Material, Menge und Belohnung festlegen.", () -> askOrderAmount(player)));
-        options.add(new PopupMenuManager.MenuOption("§bSortierung: " + sortLabel(sort), "Sortierung wechseln.", () -> showOrders(player, 0, nextSort(sort), query)));
-        options.add(new PopupMenuManager.MenuOption("§bSuche: " + (query.isEmpty() ? "Alle" : query), "Aufträge nach Material, Spieler oder ID filtern.", () -> askSearch(player, "orders")));
-        if (currentPage > 0) options.add(new PopupMenuManager.MenuOption("§eVorherige Seite", "Seite " + currentPage, () -> showOrders(player, currentPage - 1, sort, query)));
-        if (currentPage + 1 < pages) options.add(new PopupMenuManager.MenuOption("§eNächste Seite", "Seite " + (currentPage + 2) + " von " + pages, () -> showOrders(player, currentPage + 1, sort, query)));
-        options.add(new PopupMenuManager.MenuOption("§cSchließen", "Auftragsmenü schließen.", () -> {}));
-        plugin.popupMenuManager().showMenu(player, "§8AllInOne §c» §fSpieler-Aufträge",
-                "§7Offene Aufträge: " + ids.size() + " · Seite " + (currentPage + 1) + "/" + pages
-                        + "\\n§8Wähle einen Auftrag oder eine Aktion.", options);
+        addControl(holder.inventory,45,Material.ARROW,"&eZurück","back_sell");
+        addControl(holder.inventory,47,Material.PAPER,"&f"+(ids.size())+" passende Aufträge","noop");
+        addControl(holder.inventory,51,Material.ARROW,"&eWeiter","next");
+        addControl(holder.inventory,53,Material.BARRIER,"&cSchließen","close");
+        if(current==0) holder.inventory.setItem(45,namedItem(Material.GRAY_STAINED_GLASS_PANE,"&8Zurück"));
+        if(current+1>=pages) holder.inventory.setItem(51,namedItem(Material.GRAY_STAINED_GLASS_PANE,"&8Keine weitere Seite"));
+        GuiStyle.frame(holder.inventory); player.openInventory(holder.inventory);
+        if(ids.isEmpty()) player.sendMessage(color("&7Für "+itemLabel(selected)+" gibt es aktuell keine passenden offenen Aufträge."));
+    }
+
+    @EventHandler
+    public void onOrdersBrowserClick(InventoryClickEvent event) {
+        if (!(event.getView().getTopInventory().getHolder() instanceof OrdersBrowserHolder holder)) return;
+        event.setCancelled(true);
+        if (!(event.getWhoClicked() instanceof Player player) || event.getRawSlot()<0 || event.getRawSlot()>=54) return;
+        int slot=event.getRawSlot();
+        if (holder.mode.equals("home")) {
+            String action=controlAction(event.getCurrentItem());
+            if ("browse_sell".equals(action)) openItemBrowser(player,"sell",0,"");
+            else if ("browse_create".equals(action)) openItemBrowser(player,"create",0,"");
+            else if ("close".equals(action)) player.closeInventory();
+            return;
+        }
+        if (slot>=45) {
+            String action=controlAction(event.getCurrentItem());
+            if ("close".equals(action)) { player.closeInventory(); return; }
+            if ("home".equals(action)) { openOrdersHome(player); return; }
+            if ("next".equals(action)) {
+                if(holder.mode.equals("matches")) openMatchingOrders(player,holder.selected,holder.page+1);
+                else openItemBrowser(player,holder.mode,holder.page+1,holder.query);
+                return;
+            }
+            if ("search".equals(action)) {
+                plugin.popupMenuManager().showInputDialog(player,"Items suchen","Suche nach Itemnamen oder Material-ID.","Suchbegriff",64,
+                        value -> openItemBrowser(player,holder.mode,0,value));
+                return;
+            }
+            if ("back_sell".equals(action)) { openItemBrowser(player,"sell",0,""); return; }
+        }
+        if (holder.mode.equals("matches")) {
+            String id=holder.orderIds.get(slot);
+            if(id!=null) fillOrder(player,new String[]{"fill",id});
+            return;
+        }
+        ItemStack selected=holder.items.get(slot);
+        if(selected==null) return;
+        if(holder.mode.equals("sell")) openMatchingOrders(player,selected,0);
+        else askOrderAmountForItem(player,selected);
+    }
+
+    private void askOrderAmountForItem(Player player, ItemStack selected) {
+        ItemStack sample=selected.clone(); sample.setAmount(1);
+        pendingInput.put(player.getUniqueId(),new PendingMarketInput("order_amount",sample,0));
+        player.closeInventory();
+        player.sendMessage(color("&eWie viele &f"+itemLabel(sample)+" &esoll der Auftrag enthalten? (1–2304)"));
+        player.sendMessage(color("&7Abbrechen mit &cabbrechen&7."));
     }
 
     private void fillOrder(Player player, String[] args) {
@@ -703,6 +821,14 @@ public final class MarketManager implements CommandExecutor, Listener {
     private static final class AuctionHolder implements InventoryHolder {
         private Inventory inventory; private int page; private String sort = "newest"; private String query = "";
         private final Map<Integer, String> listings = new HashMap<>();
+        @Override public Inventory getInventory() { return inventory; }
+    }
+    private static final class OrdersBrowserHolder implements InventoryHolder {
+        private final String mode; private Inventory inventory; private int page; private String query = "";
+        private ItemStack selected;
+        private final Map<Integer, ItemStack> items = new HashMap<>();
+        private final Map<Integer, String> orderIds = new HashMap<>();
+        private OrdersBrowserHolder(String mode) { this.mode = mode; }
         @Override public Inventory getInventory() { return inventory; }
     }
     private static final class OrdersHolder implements InventoryHolder {
