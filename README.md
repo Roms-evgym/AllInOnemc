@@ -5,6 +5,7 @@ Ein Paper-Plugin für ein Survival-SMP mit Mace-PvP. Es läuft auf Paper 26.3 un
 ## Funktionen
 
 - Survival: `/spawn`, `/setspawn`, `/rtp`
+- BABY-Modus auf einem eigenen Backend mit Rollenwahl (Baby/Erwachsener), privater oder öffentlicher Runde, proxyweiten Einladungen, Zuschauerbeitritt, Rettungsmechanik, Waschmaschinen-Custom-Model und BabyScore-Statistik. Proxy-Befehle: `/baby create <2-32> [private]`, `/baby invite <Spieler>`, `/baby private|public`, `/baby max <2-32>`, `/baby start`, `/baby join`, `/baby leave`.
 - Proxy-Lobby: `/hub` und `/lobby` senden den BungeeCord-kompatiblen Connect zur Lobby (`proxy.lobby-server`, Standard `Lobby`).
 - Lobby-Modus: Adventure, Spawn-Teleport, Schutz vor Bauen/Schaden/Drops/Hunger/Item-Aufheben, Rettung aus dem Void sowie Kompass- und `/servers`-Auswahlmenü. Zielnamen und Symbole stehen unter `lobby.selector.servers` in `config.yml`.
 - Mehrere Homes: `/sethome [Name]`, `/home [Name]`, `/homes`, `/delhome <Name>`; Home-Limits sind pro Rang einstellbar.
@@ -30,11 +31,13 @@ Rangpräfixe erscheinen im Chat-Anzeigenamen und in der TAB-Spielerliste. Vanish
 ## Einrichtung
 
 1. Mit `mvn package -DskipTests` bauen. Die JAR liegt unter `target/servertoolkit-1.14.1.jar`.
-2. JAR nach `plugins/` auf jedem Paper-Backend (Lobby und Survival) laden und die Server neu starten.
-3. Für die Netzwerk-Synchronisierung zusätzlich AllInOneBungee 1.1.0 auf dem Proxy installieren; beide Plugin-Seiten müssen aktiv sein.
-4. Als Operator den Survival-Spawn mit `/setspawn` setzen.
-5. Die zwei Mace-Arena-Punkte mit `/mace setarena a` und `/mace setarena b` setzen.
-6. Eigene Ränge mit `/rank create <id> <prefix>` anlegen und mit `/rank set <Spieler> <id>` vergeben. Rechte werden über `/rank perm <rang> add|remove <node>` und Farben über `/rank color <rang> <&code>` gesetzt. Für Rangverwaltung ist `servertoolkit.rank.manage` nötig.
+2. JAR nach `plugins/` auf jedem Paper-Backend (Lobby, Survival und BABY) laden und die Server neu starten.
+3. Für den BABY-Server in dessen `plugins/ServerToolkit/config.yml` `mode: BABY` setzen. Der Weltspawn ist der BABY-Lobby-Spawn.
+4. In der BungeeCord-`config.yml` einen Backend-Server mit dem Namen `baby` eintragen (oder `baby-server` in `plugins/AllInOneBungee/config.yml` anpassen).
+5. Für die Netzwerk-Synchronisierung zusätzlich AllInOneBungee auf dem Proxy installieren; beide Plugin-Seiten müssen aktiv sein.
+6. Als Operator den Survival-Spawn mit `/setspawn` setzen.
+7. Die zwei Mace-Arena-Punkte mit `/mace setarena a` und `/mace setarena b` setzen.
+8. Eigene Ränge mit `/rank create <id> <prefix>` anlegen und mit `/rank set <Spieler> <id>` vergeben. Rechte werden über `/rank perm <rang> add|remove <node>` und Farben über `/rank color <rang> <&code>` gesetzt. Für Rangverwaltung ist `servertoolkit.rank.manage` nötig.
 7. Vanish für Ränge über `/rank perm <rang> add servertoolkit.vanish` erlauben. Die Sichtbarkeitsmatrix wird unter `plugins/ServerToolkit/moderation.yml` gespeichert.
 
 Crafty-Einträge vom Typ BungeeCord sind Proxys und können dieses Paper-Plugin nicht ausführen. Für Lobby-Schutz und Lobby-Spawn muss ein eigener Paper-Lobby-Backend-Server verwendet werden.
