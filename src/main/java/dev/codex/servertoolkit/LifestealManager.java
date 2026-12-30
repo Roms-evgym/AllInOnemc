@@ -45,6 +45,9 @@ public final class LifestealManager implements Listener {
             int updatedKiller = Math.min(maximum, killerHearts + 1);
             if (updatedKiller > killerHearts) {
                 stats.setHearts(killer.getUniqueId(), killer.getName(), updatedKiller);
+                apply(killer, false);
+                AttributeInstance killerMaxHealth = killer.getAttribute(Attribute.MAX_HEALTH);
+                if (killerMaxHealth != null) killer.setHealth(Math.min(killerMaxHealth.getBaseValue(), killer.getHealth() + HEALTH_PER_HEART));
                 killer.sendMessage(color("&a+1 Herz! &7Du hast jetzt &c" + updatedKiller + " ❤&7."));
             } else {
                 killer.sendMessage(color("&eDu hast bereits die maximale Herzanzahl erreicht."));
