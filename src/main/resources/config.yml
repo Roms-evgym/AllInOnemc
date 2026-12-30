@@ -1,7 +1,13 @@
 # Für den Lobby-Server: mode: LOBBY
 # Für den Survival-Server: mode: SURVIVAL
 # Für den Lifesteal-Server: mode: LIFESTEAL
+# Für den BABY-Spielmodus: mode: BABY
 mode: SURVIVAL
+
+# BABY-Modus: auf dem dedizierten BABY-Backend mode: BABY setzen.
+baby:
+  lobby-world: ""
+  round-seconds: 180
 
 # Standardzustand für Content-Pranks bei Spielern ohne eigene Einstellung.
 # Spieler können sich jederzeit mit /prank off austragen.
