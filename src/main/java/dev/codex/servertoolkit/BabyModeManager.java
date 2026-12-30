@@ -339,20 +339,29 @@ public final class BabyModeManager implements Listener {
         if (target != null) player.setSpectatorTarget(target);
     }
 
-    private ItemStack washingMachineItem() {
-        ItemStack item = new ItemStack(Material.DISPENSER);
+    private ItemStack babyBlock(Material base, String name, int model) {
+        ItemStack item = new ItemStack(base);
         ItemMeta meta = item.getItemMeta();
-        meta.setDisplayName(color("&b&lWaschmaschine"));
-        meta.setLore(java.util.List.of(color("&7Ein BABY-Spezialblock"), color("&eNur für Babys")));
-        meta.setCustomModelData(10001);
+        meta.setDisplayName(color("&b&l" + name));
+        meta.setLore(java.util.List.of(color("&7BABY-Spezialblock"), color("&eNur für Babys"), color("&7Rechtsklick zum Aktivieren")));
+        meta.setCustomModelData(model);
         meta.getPersistentDataContainer().set(machineKey, PersistentDataType.BYTE, (byte) 1);
         item.setItemMeta(meta);
         return item;
     }
 
+    private ItemStack washingMachineItem() { return babyBlock(Material.DISPENSER, "Waschmaschine", 10001); }
+
     private void giveWashingMachine(Player player) {
         if (roles.get(player.getUniqueId()) != Role.BABY) return;
-        player.getInventory().addItem(washingMachineItem());
+        player.getInventory().addItem(
+                washingMachineItem(),
+                babyBlock(Material.IRON_BLOCK, "Kühlschrank", 10002),
+                babyBlock(Material.WHITE_BED, "Babybett", 10003),
+                babyBlock(Material.CAULDRON, "Baby-Badewanne", 10004),
+                babyBlock(Material.JUKEBOX, "Spielzeugkiste", 10005),
+                babyBlock(Material.SLIME_BLOCK, "Hüpfblock", 10006)
+        );
     }
 
     @EventHandler public void onMachinePlace(PlayerInteractEvent event) {
@@ -369,7 +378,7 @@ public final class BabyModeManager implements Listener {
         if (!target.getType().isAir()) { player.sendMessage(color("&cHier ist kein Platz.")); return; }
         var location = target.getLocation().add(0.5, 0, 0.5);
         ItemDisplay display = location.getWorld().spawn(location, ItemDisplay.class, entity -> {
-            entity.setItemStack(washingMachineItem());
+            entity.setItemStack(held.clone());
             entity.setItemDisplayTransform(org.bukkit.entity.ItemDisplay.ItemDisplayTransform.FIXED);
             entity.setPersistent(true);
             entity.setGravity(false);
