@@ -38,7 +38,7 @@ public final class NetworkSyncManager implements Listener, PluginMessageListener
             Player player = event.getPlayer();
             if (!player.isOnline()) return;
             sendHello(player);
-            send(player, out -> { out.writeUTF("STATE_REQUEST"); out.writeUTF(player.getUniqueId().toString()); out.writeUTF(plugin.isLobbyMode() ? "lobby" : "survival"); });
+            send(player, out -> { out.writeUTF("STATE_REQUEST"); out.writeUTF(player.getUniqueId().toString()); out.writeUTF(modeKey()); });
             publishAllShared();
         }, 40L);
     }
@@ -146,6 +146,11 @@ public final class NetworkSyncManager implements Listener, PluginMessageListener
             out.writeUTF(plugin.utilityManager().rankId(player));
             out.writeUTF(plugin.economyManager().balance(player.getUniqueId()).toPlainString());
         });
+    }
+
+    private String modeKey() {
+        if (plugin.isLobbyMode()) return "lobby";
+        return plugin.isLifestealMode() ? "lifesteal" : "survival";
     }
 
     private void publishState(Player player) {
