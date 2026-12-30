@@ -63,12 +63,16 @@ public final class PlayerFeaturesManager implements CommandExecutor, Listener {
         plugin.getConfig().addDefault("lifesteal.shop.items.OBSIDIAN.price", 90.0);
         plugin.getConfig().addDefault("lifesteal.shop.items.TOTEM_OF_UNDYING.price", 2500.0);
         plugin.getConfig().addDefault("lifesteal.shop.items.NETHERITE_INGOT.price", 1800.0);
+        plugin.getConfig().addDefault("lifesteal.sell-prices.default", 1.0);
+        plugin.getConfig().addDefault("lifesteal.sell-prices.custom-multiplier", 5.0);
         plugin.getConfig().addDefault("lifesteal.sell-prices.DIAMOND", 75.0);
         plugin.getConfig().addDefault("lifesteal.sell-prices.IRON_INGOT", 4.0);
         plugin.getConfig().addDefault("lifesteal.sell-prices.GOLD_INGOT", 7.0);
         plugin.getConfig().addDefault("lifesteal.sell-prices.EMERALD", 30.0);
         plugin.getConfig().addDefault("lifesteal.sell-prices.OBSIDIAN", 12.0);
         plugin.getConfig().addDefault("lifesteal.sell-prices.NETHERITE_INGOT", 500.0);
+        plugin.getConfig().addDefault("sell-prices.default", 1.0);
+        plugin.getConfig().addDefault("sell-prices.custom-multiplier", 5.0);
         plugin.getConfig().addDefault("sell-prices.DIAMOND", 50.0);
         plugin.getConfig().addDefault("sell-prices.IRON_INGOT", 3.0);
         plugin.getConfig().addDefault("sell-prices.GOLD_INGOT", 5.0);
@@ -122,6 +126,43 @@ public final class PlayerFeaturesManager implements CommandExecutor, Listener {
     private String sellPricesPath() {
         return plugin.isLifestealMode() ? "lifesteal.sell-prices" : "sell-prices";
     }
+
+    private boolean isCustomSellItem(ItemStack item) {
+        if (item == null || item.getType().isAir() || !item.hasItemMeta()) return false;
+        ItemMeta meta = item.getItemMeta();
+        return meta.hasDisplayName() || meta.hasLore() || meta.hasCustomModelData()
+                || !meta.getPersistentDataContainer().getKeys().isEmpty();
+    }
+
+    private double sellUnitPrice(ItemStack item) {
+        String path = sellPricesPath();
+        double configured = plugin.getConfig().getDouble(path + "." + item.getType().name(), -1);
+        double base = configured > 0 ? configured : plugin.getConfig().getDouble(path + ".default", 1.0);
+        if (isCustomSellItem(item)) base *= Math.max(1.0, plugin.getConfig().getDouble(path + ".custom-multiplier", 5.0));
+        return Double.isFinite(base) && base > 0 ? base : 1.0;
+    }
+
+    private SellResult processSellStack(Player player, ItemStack stack) {
+        if (stack == null || stack.getType().isAir()) return new SellResult(0, 0);
+        ItemStack snapshot = stack.clone();
+        double unitPrice = sellUnitPrice(snapshot);
+        MarketManager.OrderSaleResult orderSale = plugin.marketManager() == null
+                ? new MarketManager.OrderSaleResult(0, 0)
+                : plugin.marketManager().sellToBestOrders(player, snapshot, unitPrice);
+        int orderSold = Math.min(snapshot.getAmount(), orderSale.amount());
+        int remainder = snapshot.getAmount() - orderSold;
+        double total = orderSale.total();
+        if (remainder > 0) {
+            double normalTotal = unitPrice * remainder;
+            if (plugin.economyManager().deposit(player.getUniqueId(), normalTotal)) total += normalTotal;
+            else remainder = 0;
+        }
+        int sold = orderSold + remainder;
+        stack.setAmount(snapshot.getAmount() - sold);
+        return new SellResult(sold, total);
+    }
+
+    private record SellResult(int amount, double total) {}
 
     private void openShop(Player player) { openShop(player, 0, "name", ""); }
 
@@ -227,15 +268,15 @@ public final class PlayerFeaturesManager implements CommandExecutor, Listener {
         for (int source = 0; source < player.getInventory().getStorageContents().length && slot < 45; source++) {
             ItemStack stack = player.getInventory().getItem(source);
             if (stack == null || stack.getType().isAir()) continue;
-            double unit = plugin.getConfig().getDouble(sellPricesPath() + "." + stack.getType().name(), -1);
-            if (unit <= 0) continue;
+            double unit = sellUnitPrice(stack);
             double stackValue = unit * stack.getAmount();
             totalValue += stackValue;
             sellableStacks++;
             ItemStack display = stack.clone();
             ItemMeta meta = display.getItemMeta();
-            meta.setLore(List.of(color("&7Preis pro Stück: &6" + unit + " Coins"),
-                    color("&7Gesamt: &e" + stackValue + " Coins"),
+            meta.setLore(List.of(color("&7Mindestpreis pro Stück: &6" + unit + " Coins"),
+                    color("&7Gesamtwert: &e" + stackValue + " Coins"),
+                    color(isCustomSellItem(stack) ? "&dCustom-Item · Premiumpreis" : "&7Standard-Item"),
                     color("&eKlicken für Verkaufsoptionen")));
             meta.getPersistentDataContainer().set(actionKey, PersistentDataType.STRING, "sellslot:" + source);
             display.setItemMeta(meta);
@@ -264,8 +305,7 @@ public final class PlayerFeaturesManager implements CommandExecutor, Listener {
             openSellMenu(player);
             return;
         }
-        double unit = plugin.getConfig().getDouble(sellPricesPath() + "." + stack.getType().name(), -1);
-        if (unit <= 0) { player.sendMessage(color("&cDieser Gegenstand kann nicht verkauft werden.")); return; }
+        double unit = sellUnitPrice(stack);
         double total = unit * stack.getAmount();
         SellConfirmHolder holder = new SellConfirmHolder();
         Inventory inventory = Bukkit.createInventory(holder, 27, color("&e&lVerkauf bestätigen"));
@@ -288,8 +328,7 @@ public final class PlayerFeaturesManager implements CommandExecutor, Listener {
         int stacks = 0;
         for (ItemStack stack : player.getInventory().getStorageContents()) {
             if (stack == null || stack.getType().isAir()) continue;
-            double unit = plugin.getConfig().getDouble(sellPricesPath() + "." + stack.getType().name(), -1);
-            if (unit <= 0) continue;
+            double unit = sellUnitPrice(stack);
             total += unit * stack.getAmount();
             stacks++;
         }
@@ -313,12 +352,12 @@ public final class PlayerFeaturesManager implements CommandExecutor, Listener {
         if (sourceSlot < 0 || sourceSlot >= player.getInventory().getStorageContents().length) return;
         ItemStack stack = player.getInventory().getItem(sourceSlot);
         if (stack == null || stack.getType().isAir()) { player.sendMessage(color("&cDieser Gegenstand ist nicht mehr vorhanden.")); openSellMenu(player); return; }
-        double unit = plugin.getConfig().getDouble(sellPricesPath() + "." + stack.getType().name(), -1);
-        if (unit <= 0) { player.sendMessage(color("&cDieser Gegenstand kann nicht verkauft werden.")); openSellMenu(player); return; }
-        int amount = stack.getAmount(); double total = unit * amount; String name = pretty(stack.getType().name());
-        player.getInventory().setItem(sourceSlot, null);
-        plugin.economyManager().deposit(player.getUniqueId(), total);
-        player.sendMessage(color("&a" + amount + "x " + name + " für &6" + total + " Coins &averkauft."));
+        String name = stack.hasItemMeta() && stack.getItemMeta().hasDisplayName()
+                ? ChatColor.stripColor(stack.getItemMeta().getDisplayName()) : pretty(stack.getType().name());
+        SellResult result = processSellStack(player, stack);
+        if (stack.getAmount() <= 0) player.getInventory().setItem(sourceSlot, null);
+        else player.getInventory().setItem(sourceSlot, stack);
+        if (result.amount() > 0) player.sendMessage(color("&a" + result.amount() + "x " + name + " verkauft für &6" + result.total() + " Coins&a."));
         openSellMenu(player);
     }
 
@@ -328,11 +367,10 @@ public final class PlayerFeaturesManager implements CommandExecutor, Listener {
         for (int slot = 0; slot < player.getInventory().getStorageContents().length; slot++) {
             ItemStack stack = player.getInventory().getItem(slot);
             if (stack == null || stack.getType().isAir()) continue;
-            double unit = plugin.getConfig().getDouble(sellPricesPath() + "." + stack.getType().name(), -1);
-            if (unit <= 0) continue;
-            sold += stack.getAmount();
-            total += unit * stack.getAmount();
-            player.getInventory().setItem(slot, null);
+            SellResult result = processSellStack(player, stack);
+            sold += result.amount(); total += result.total();
+            if (stack.getAmount() <= 0) player.getInventory().setItem(slot, null);
+            else player.getInventory().setItem(slot, stack);
         }
         if (sold == 0) { player.sendMessage(color("&cDu hast keine verkaufbaren Gegenstände.")); openSellMenu(player); return; }
         plugin.economyManager().deposit(player.getUniqueId(), total);
@@ -345,13 +383,12 @@ public final class PlayerFeaturesManager implements CommandExecutor, Listener {
         if (mode.equals("hand")) {
             ItemStack hand = player.getInventory().getItemInMainHand();
             if (hand.getType().isAir()) { player.sendMessage(color("&cHalte zuerst einen Gegenstand in der Haupthand.")); return; }
-            double unitPrice = plugin.getConfig().getDouble(sellPricesPath() + "." + hand.getType().name(), -1);
-            if (unitPrice <= 0) { player.sendMessage(color("&cDieser Gegenstand kann nicht verkauft werden.")); return; }
-            int amount = hand.getAmount();
-            double total = unitPrice * amount;
-            player.getInventory().setItemInMainHand(null);
-            plugin.economyManager().deposit(player.getUniqueId(), total);
-            player.sendMessage(color("&aVerkauft: &f" + amount + "x " + pretty(hand.getType().name()) + " &afür &6" + total + " Coins."));
+            String name = hand.hasItemMeta() && hand.getItemMeta().hasDisplayName()
+                    ? ChatColor.stripColor(hand.getItemMeta().getDisplayName()) : pretty(hand.getType().name());
+            SellResult result = processSellStack(player, hand);
+            if (hand.getAmount() <= 0) player.getInventory().setItemInMainHand(null);
+            else player.getInventory().setItemInMainHand(hand);
+            if (result.amount() > 0) player.sendMessage(color("&aVerkauft: &f" + result.amount() + "x " + name + " &afür &6" + result.total() + " Coins."));
             return;
         }
         if (mode.equals("all")) {
@@ -360,11 +397,10 @@ public final class PlayerFeaturesManager implements CommandExecutor, Listener {
             for (int slot = 0; slot < player.getInventory().getStorageContents().length; slot++) {
                 ItemStack stack = player.getInventory().getItem(slot);
                 if (stack == null || stack.getType().isAir()) continue;
-                double unitPrice = plugin.getConfig().getDouble(sellPricesPath() + "." + stack.getType().name(), -1);
-                if (unitPrice <= 0) continue;
-                sold += stack.getAmount();
-                total += unitPrice * stack.getAmount();
-                player.getInventory().setItem(slot, null);
+                SellResult result = processSellStack(player, stack);
+                sold += result.amount(); total += result.total();
+                if (stack.getAmount() <= 0) player.getInventory().setItem(slot, null);
+                else player.getInventory().setItem(slot, stack);
             }
             if (sold == 0) { player.sendMessage(color("&cDu hast keine verkaufbaren Gegenstände im Inventar.")); return; }
             plugin.economyManager().deposit(player.getUniqueId(), total);
