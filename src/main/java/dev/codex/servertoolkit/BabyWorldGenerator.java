@@ -6,7 +6,6 @@ import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.World;
 import org.bukkit.WorldCreator;
-import org.bukkit.block.Block;
 import org.bukkit.plugin.java.JavaPlugin;
 
 public final class BabyWorldGenerator {
@@ -14,9 +13,7 @@ public final class BabyWorldGenerator {
     private World lobby;
     private World arena;
 
-    public BabyWorldGenerator(JavaPlugin plugin) {
-        this.plugin = plugin;
-    }
+    public BabyWorldGenerator(JavaPlugin plugin) { this.plugin = plugin; }
 
     public void generateIfNeeded() {
         String lobbyName = plugin.getConfig().getString("baby.lobby-world", "baby_lobby");
@@ -36,94 +33,147 @@ public final class BabyWorldGenerator {
         arena.setTime(6000L);
         if (!plugin.getConfig().getBoolean("baby.map-generated", false)) {
             buildEndLobby();
-            buildOverworldMap();
+            buildLuxuryVilla();
             plugin.getConfig().set("baby.map-generated", true);
             plugin.saveConfig();
-            plugin.getLogger().info("BABY-Map wurde in baby_lobby (End) und baby_arena (Overworld) generiert.");
+            plugin.getLogger().info("BABY-Luxusvilla mit Pool wurde generiert.");
         }
     }
 
     public World lobbyWorld() { return lobby; }
     public World arenaWorld() { return arena; }
     public Location lobbySpawn() { return new Location(lobby, 0.5, 82, 0.5, 0, 0); }
-    public Location arenaSpawn() { return new Location(arena, 0.5, 81, 0.5, 0, 0); }
+    public Location arenaSpawn() { return new Location(arena, 0.5, 81, 0.5, 180, 0); }
 
     private void buildEndLobby() {
         int y = 78;
-        fill(lobby, -18, y - 3, -18, 18, y - 1, 18, Material.END_STONE);
-        fill(lobby, -16, y, -16, 16, y, 16, Material.PURPUR_BLOCK);
-        fill(lobby, -5, y, -5, 5, y, 5, Material.PURPUR_PILLAR);
-        fill(lobby, -4, y + 1, -4, 4, y + 1, 4, Material.PURPUR_BLOCK);
-        fill(lobby, -2, y + 2, -2, 2, y + 2, 2, Material.END_ROD);
-        for (int x : new int[]{-13, 13}) for (int z : new int[]{-13, 13}) {
-            fill(lobby, x - 1, y + 1, z - 1, x + 1, y + 5, z + 1, Material.PURPUR_PILLAR);
-            lobby.getBlockAt(x, y + 6, z).setType(Material.END_ROD, false);
+        fill(lobby, -22, y - 4, -22, 22, y - 1, 22, Material.END_STONE);
+        fill(lobby, -20, y, -20, 20, y, 20, Material.PURPUR_BLOCK);
+        fill(lobby, -7, y, -7, 7, y, 7, Material.POLISHED_BLACKSTONE_BRICKS);
+        fill(lobby, -5, y + 1, -5, 5, y + 1, 5, Material.PURPUR_BLOCK);
+        fill(lobby, -2, y + 2, -2, 2, y + 2, 2, Material.SEA_LANTERN);
+        for (int x : new int[]{-16, 16}) for (int z : new int[]{-16, 16}) {
+            fill(lobby, x - 1, y + 1, z - 1, x + 1, y + 7, z + 1, Material.PURPUR_PILLAR);
+            lobby.getBlockAt(x, y + 8, z).setType(Material.END_ROD, false);
         }
-        lobby.setSpawnLocation(lobbySpawn());
+        fill(lobby, -12, y + 1, -1, -9, y + 4, 1, Material.PURPUR_PILLAR);
+        fill(lobby, 9, y + 1, -1, 12, y + 4, 1, Material.PURPUR_PILLAR);
         lobby.getBlockAt(0, y + 1, 0).setType(Material.BEACON, false);
+        lobby.setSpawnLocation(lobbySpawn());
     }
 
-    private void buildOverworldMap() {
+    private void buildLuxuryVilla() {
         int y = 78;
-        fill(arena, -64, y - 5, -64, 64, y - 1, 64, Material.STONE);
-        fill(arena, -64, y, -64, 64, y, 64, Material.GRASS_BLOCK);
-        fill(arena, -64, y + 1, -64, 64, y + 32, 64, Material.AIR);
-        // Main roads and village square.
-        fill(arena, -5, y + 1, -64, 5, y + 1, 64, Material.COBBLESTONE);
-        fill(arena, -64, y + 1, -5, 64, y + 1, 5, Material.COBBLESTONE);
-        fill(arena, -10, y + 1, -10, 10, y + 1, 10, Material.STONE_BRICKS);
-        // Four themed homes around the square.
-        house(-38, -38, 15, 13, Material.OAK_PLANKS, Material.BRICKS);
-        house(23, -38, 15, 13, Material.SPRUCE_PLANKS, Material.DARK_OAK_PLANKS);
-        house(-38, 23, 15, 13, Material.BIRCH_PLANKS, Material.BIRCH_PLANKS);
-        house(23, 23, 15, 13, Material.OAK_PLANKS, Material.RED_NETHER_BRICKS);
-        // Laundry building with water basins and machine-looking dispensers.
-        house(-10, -31, 20, 13, Material.QUARTZ_BLOCK, Material.LIGHT_BLUE_CONCRETE);
-        fill(arena, -6, y + 1, -27, -2, y + 1, -23, Material.WATER);
-        for (int x : new int[]{-8, -3}) {
-            arena.getBlockAt(x, y + 1, -32).setType(Material.DISPENSER, false);
-            arena.getBlockAt(x, y + 2, -32).setType(Material.IRON_BLOCK, false);
-            arena.getBlockAt(x, y + 3, -32).setType(Material.LIGHT_BLUE_STAINED_GLASS, false);
+        fill(arena, -72, y - 5, -72, 72, y - 1, 72, Material.STONE);
+        fill(arena, -72, y, -72, 72, y, 72, Material.GRASS_BLOCK);
+        fill(arena, -72, y + 1, -72, 72, y + 38, 72, Material.AIR);
+
+        // Gated property, driveway and landscaped garden.
+        fill(arena, -2, y + 1, 30, 2, y + 1, 70, Material.SMOOTH_QUARTZ);
+        fill(arena, -25, y + 1, 24, 25, y + 1, 30, Material.POLISHED_ANDESITE);
+        for (int x = -68; x <= 68; x++) {
+            arena.getBlockAt(x, y + 1, -68).setType(Material.QUARTZ_WALL, false);
+            arena.getBlockAt(x, y + 1, 68).setType(Material.QUARTZ_WALL, false);
         }
-        // Small park/playground and a fenced boundary.
-        fill(arena, 18, y + 1, -10, 43, y + 1, 10, Material.MOSS_BLOCK);
-        for (int x = 20; x <= 41; x += 3) {
-            arena.getBlockAt(x, y + 2, 0).setType(Material.OAK_FENCE, false);
-            arena.getBlockAt(x, y + 3, 0).setType(Material.LANTERN, false);
+        for (int z = -67; z <= 67; z++) {
+            arena.getBlockAt(-68, y + 1, z).setType(Material.QUARTZ_WALL, false);
+            arena.getBlockAt(68, y + 1, z).setType(Material.QUARTZ_WALL, false);
         }
-        for (int x = -63; x <= 63; x++) {
-            arena.getBlockAt(x, y + 1, -63).setType(Material.OAK_FENCE, false);
-            arena.getBlockAt(x, y + 1, 63).setType(Material.OAK_FENCE, false);
+        for (int x : new int[]{-55, -42, 42, 55}) {
+            fill(arena, x - 2, y + 1, -58, x + 2, y + 4, -54, Material.LEAF_BLOCK);
+            arena.getBlockAt(x, y + 5, -56).setType(Material.SEA_LANTERN, false);
         }
-        for (int z = -62; z <= 62; z++) {
-            arena.getBlockAt(-63, y + 1, z).setType(Material.OAK_FENCE, false);
-            arena.getBlockAt(63, y + 1, z).setType(Material.OAK_FENCE, false);
+        // Main two-storey modern villa.
+        buildVillaShell(-25, -24, 50, 42, y + 1);
+        // Wide glass facade and balcony.
+        fill(arena, -18, y + 3, -24, 18, y + 8, -24, Material.BLACK_STAINED_GLASS);
+        fill(arena, -20, y + 9, -23, 20, y + 9, -13, Material.SMOOTH_QUARTZ);
+        fill(arena, -20, y + 10, -23, 20, y + 10, -13, Material.QUARTZ_SLAB);
+        for (int x = -19; x <= 19; x += 2) arena.getBlockAt(x, y + 10, -23).setType(Material.IRON_BARS, false);
+        // Roof terrace and parapet.
+        fill(arena, -28, y + 12, -27, 28, y + 12, 21, Material.SMOOTH_QUARTZ);
+        fill(arena, -28, y + 13, -27, 28, y + 13, -27, Material.QUARTZ_WALL);
+        fill(arena, -28, y + 13, 21, 28, y + 13, 21, Material.QUARTZ_WALL);
+        // Entrance, foyer, living room and kitchen furniture.
+        fill(arena, -4, y + 1, -25, 4, y + 1, -22, Material.SMOOTH_QUARTZ);
+        fill(arena, -7, y + 1, -17, 7, y + 1, -7, Material.SPRUCE_PLANKS);
+        fill(arena, -5, y + 2, -15, 5, y + 2, -13, Material.RED_CARPET);
+        fill(arena, -20, y + 2, -4, -12, y + 2, 12, Material.POLISHED_DIORITE);
+        fill(arena, -19, y + 2, -3, -13, y + 2, 3, Material.GRAY_CARPET);
+        fill(arena, 12, y + 2, -4, 21, y + 2, 14, Material.SMOOTH_QUARTZ);
+        fill(arena, 13, y + 2, -3, 20, y + 2, 0, Material.BIRCH_PLANKS);
+        for (int x = -18; x <= -14; x += 2) arena.getBlockAt(x, y + 3, 8).setType(Material.FLOWER_POT, false);
+        // Staircase and upper-floor bedrooms.
+        for (int i = 0; i < 10; i++) {
+            fill(arena, -3 + i, y + 2 + i, 8, 3 + i, y + 2 + i, 10, Material.QUARTZ_STAIRS);
         }
+        fill(arena, -22, y + 7, -20, 22, y + 7, 16, Material.SMOOTH_QUARTZ);
+        fill(arena, -20, y + 8, -18, -5, y + 8, -5, Material.PINK_CARPET);
+        fill(arena, 5, y + 8, -18, 20, y + 8, -5, Material.LIGHT_BLUE_CARPET);
+        fill(arena, -20, y + 8, 2, -5, y + 8, 15, Material.PURPLE_CARPET);
+        fill(arena, 5, y + 8, 2, 20, y + 8, 15, Material.GREEN_CARPET);
+        // Pool with deck, water, lights and loungers.
+        fill(arena, -48, y + 1, -15, -29, y + 1, 17, Material.SPRUCE_PLANKS);
+        fill(arena, -46, y + 1, -13, -31, y + 1, 15, Material.LIGHT_BLUE_CONCRETE);
+        fill(arena, -45, y + 2, -12, -32, y + 2, 14, Material.WATER);
+        for (int x : new int[]{-44, -33}) for (int z : new int[]{-11, 13})
+            arena.getBlockAt(x, y + 1, z).setType(Material.SEA_LANTERN, false);
+        for (int z : new int[]{-9, -3, 3, 9}) {
+            fill(arena, -54, y + 1, z, -50, y + 1, z + 1, Material.WHITE_CONCRETE);
+            fill(arena, -54, y + 2, z, -50, y + 2, z, Material.WHITE_CARPET);
+        }
+        // Hot tub and outdoor shower.
+        fill(arena, -57, y + 1, 23, -47, y + 1, 33, Material.SMOOTH_QUARTZ);
+        fill(arena, -55, y + 2, 25, -49, y + 2, 31, Material.WATER);
+        fill(arena, -60, y + 1, 25, -60, y + 5, 31, Material.IRON_BLOCK);
+        arena.getBlockAt(-59, y + 5, 28).setType(Material.WATER, false);
+        // Garage, laundry room and baby-interactive stations.
+        fill(arena, 30, y + 1, -22, 54, y + 1, 4, Material.POLISHED_ANDESITE);
+        fill(arena, 30, y + 2, -22, 54, y + 8, 4, Material.AIR);
+        fill(arena, 30, y + 2, -22, 54, y + 2, 4, Material.SMOOTH_STONE);
+        fill(arena, 30, y + 3, -22, 30, y + 7, 4, Material.IRON_BLOCK);
+        fill(arena, 54, y + 3, -22, 54, y + 7, 4, Material.IRON_BLOCK);
+        for (int x : new int[]{35, 44}) {
+            arena.getBlockAt(x, y + 3, -20).setType(Material.DISPENSER, false);
+            arena.getBlockAt(x, y + 4, -20).setType(Material.IRON_BLOCK, false);
+            arena.getBlockAt(x, y + 5, -20).setType(Material.LIGHT_BLUE_STAINED_GLASS, false);
+        }
+        // Garden paths, flower beds, trees and play zone.
+        fill(arena, -68, y + 1, 38, 68, y + 1, 42, Material.MUD_BRICKS);
+        fill(arena, 28, y + 1, 25, 58, y + 1, 55, Material.MOSS_BLOCK);
+        for (int[] pos : new int[][]{{35,32},{50,32},{35,48},{50,48},{-40,45},{-55,42}}) {
+            fill(arena, pos[0]-1, y+1, pos[1]-1, pos[0]+1, y+5, pos[1]+1, Material.OAK_LOG);
+            fill(arena, pos[0]-3, y+5, pos[1]-3, pos[0]+3, y+8, pos[1]+3, Material.OAK_LEAVES);
+        }
+        fill(arena, 32, y + 1, 44, 54, y + 1, 46, Material.YELLOW_CONCRETE);
+        fill(arena, 41, y + 1, 38, 45, y + 1, 52, Material.RED_CONCRETE);
+        for (int x = -65; x <= 65; x += 5) arena.getBlockAt(x, y + 2, 67).setType(Material.LANTERN, false);
         arena.setSpawnLocation(arenaSpawn());
-        arena.getBlockAt(0, y + 1, 0).setType(Material.SEA_LANTERN, false);
     }
 
-    private void house(int x, int z, int width, int depth, Material wall, Material roof) {
-        int y = 79;
-        fill(arena, x, y, z, x + width - 1, y + 5, z + depth - 1, Material.AIR);
-        fill(arena, x, y, z, x + width - 1, y, z + depth - 1, Material.SMOOTH_STONE);
-        for (int yy = y + 1; yy <= y + 4; yy++) {
-            for (int xx = x; xx < x + width; xx++) {
-                arena.getBlockAt(xx, yy, z).setType(wall, false);
-                arena.getBlockAt(xx, yy, z + depth - 1).setType(wall, false);
+    private void buildVillaShell(int x, int z, int width, int depth, int floorY) {
+        fill(arena, x, floorY, z, x + width, floorY, z + depth, Material.SMOOTH_QUARTZ);
+        for (int yy = floorY + 1; yy <= floorY + 11; yy++) {
+            for (int xx = x; xx <= x + width; xx++) {
+                arena.getBlockAt(xx, yy, z).setType(Material.QUARTZ_BLOCK, false);
+                arena.getBlockAt(xx, yy, z + depth).setType(Material.QUARTZ_BLOCK, false);
             }
-            for (int zz = z; zz < z + depth; zz++) {
-                arena.getBlockAt(x, yy, zz).setType(wall, false);
-                arena.getBlockAt(x + width - 1, yy, zz).setType(wall, false);
+            for (int zz = z; zz <= z + depth; zz++) {
+                arena.getBlockAt(x, yy, zz).setType(Material.QUARTZ_BLOCK, false);
+                arena.getBlockAt(x + width, yy, zz).setType(Material.QUARTZ_BLOCK, false);
             }
         }
-        // Front door and windows.
-        arena.getBlockAt(x + width / 2, y + 1, z).setType(Material.AIR, false);
-        arena.getBlockAt(x + width / 2, y + 2, z).setType(Material.AIR, false);
-        arena.getBlockAt(x + 2, y + 3, z).setType(Material.GLASS_PANE, false);
-        arena.getBlockAt(x + width - 3, y + 3, z).setType(Material.GLASS_PANE, false);
-        fill(arena, x - 1, y + 5, z - 1, x + width, y + 5, z + depth, roof);
-        fill(arena, x - 2, y + 6, z - 2, x + width + 1, y + 6, z + depth + 1, roof);
+        fill(arena, x + 1, floorY + 1, z + 1, x + width - 1, floorY + 10, z + depth - 1, Material.AIR);
+        fill(arena, x - 2, floorY + 12, z - 2, x + width + 2, floorY + 12, z + depth + 2, Material.SMOOTH_QUARTZ);
+        // Large windows around the building.
+        for (int xx = x + 4; xx < x + width - 3; xx += 4) {
+            fill(arena, xx, floorY + 3, z, xx + 1, floorY + 6, z, Material.BLACK_STAINED_GLASS);
+            fill(arena, xx, floorY + 3, z + depth, xx + 1, floorY + 6, z + depth, Material.BLACK_STAINED_GLASS);
+        }
+        for (int zz = z + 4; zz < z + depth - 3; zz += 4) {
+            fill(arena, x, floorY + 3, zz, x, floorY + 6, zz + 1, Material.BLACK_STAINED_GLASS);
+            fill(arena, x + width, floorY + 3, zz, x + width, floorY + 6, zz + 1, Material.BLACK_STAINED_GLASS);
+        }
     }
 
     private void fill(World world, int x1, int y1, int z1, int x2, int y2, int z2, Material material) {
