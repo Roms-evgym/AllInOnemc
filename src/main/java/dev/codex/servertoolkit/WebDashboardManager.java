@@ -44,15 +44,6 @@ public final class WebDashboardManager {
             plugin.getLogger().info("Web-Dashboard ist deaktiviert (web-dashboard.enabled=false).");
             return;
         }
-        String token = plugin.getConfig().getString("web-dashboard.token", "").trim();
-        if (token.length() < 32) {
-            byte[] bytes = new byte[32];
-            new SecureRandom().nextBytes(bytes);
-            token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
-            plugin.getConfig().set("web-dashboard.token", token);
-            plugin.saveConfig();
-            plugin.getLogger().warning("WEB-DASHBOARD ADMIN TOKEN (einmalig notieren): " + token);
-        }
         int port = Math.max(1024, Math.min(65535, plugin.getConfig().getInt("web-dashboard.port", 8765)));
         try {
             server = HttpServer.create(new InetSocketAddress("127.0.0.1", port), 0);
@@ -86,7 +77,7 @@ public final class WebDashboardManager {
                             publicUrl = m.group();
                             plugin.getLogger().info("==============================================");
                             plugin.getLogger().info("AllInOne Management Website: " + publicUrl);
-                            plugin.getLogger().info("Dashboard mit dem Admin-Token aus der Config anmelden.");
+                            plugin.getLogger().info("Admin-Zugang nur über /webadmin und einmaligen Ingame-Code.");
                             plugin.getLogger().info("==============================================");
                         } else if (line.toLowerCase(Locale.ROOT).contains("error")) {
                             plugin.getLogger().warning("[Cloudflare Tunnel] " + line);
