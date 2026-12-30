@@ -86,7 +86,6 @@ public final class NetworkSyncManager implements Listener, PluginMessageListener
     private void publishAllShared() {
         // Rank definitions are seeded explicitly with /sync ranksettings; do not let
         // a default lobby configuration overwrite a customized survival setup.
-        publishShared("stats", exportShared("stats"));
         publishShared("codes", exportShared("codes"));
         publishShared("clan", exportShared("clan"));
         publishShared("settings", exportShared("settings"));
