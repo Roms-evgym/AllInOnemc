@@ -38,6 +38,6 @@ Rangpräfixe erscheinen im Chat-Anzeigenamen und in der TAB-Spielerliste. Vanish
 6. Als Operator den Survival-Spawn mit `/setspawn` setzen.
 7. Die zwei Mace-Arena-Punkte mit `/mace setarena a` und `/mace setarena b` setzen.
 8. Eigene Ränge mit `/rank create <id> <prefix>` anlegen und mit `/rank set <Spieler> <id>` vergeben. Rechte werden über `/rank perm <rang> add|remove <node>` und Farben über `/rank color <rang> <&code>` gesetzt. Für Rangverwaltung ist `servertoolkit.rank.manage` nötig.
-7. Vanish für Ränge über `/rank perm <rang> add servertoolkit.vanish` erlauben. Die Sichtbarkeitsmatrix wird unter `plugins/ServerToolkit/moderation.yml` gespeichert.
+9. Vanish für Ränge über `/rank perm <rang> add servertoolkit.vanish` erlauben. Die Sichtbarkeitsmatrix wird unter `plugins/ServerToolkit/moderation.yml` gespeichert.
 
 Crafty-Einträge vom Typ BungeeCord sind Proxys und können dieses Paper-Plugin nicht ausführen. Für Lobby-Schutz und Lobby-Spawn muss ein eigener Paper-Lobby-Backend-Server verwendet werden.
