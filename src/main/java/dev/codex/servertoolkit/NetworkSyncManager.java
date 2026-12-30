@@ -70,7 +70,7 @@ public final class NetworkSyncManager implements Listener, PluginMessageListener
     }
 
     public void publishShared(String type, String payload) {
-        if (payload == null) return;
+        if (payload == null || payload.isBlank() || payload.trim().equals("{}")) return;
         try {
             String encoded = encodeShared(payload);
             if (encoded.length() > 30000) {
@@ -84,7 +84,8 @@ public final class NetworkSyncManager implements Listener, PluginMessageListener
     }
 
     private void publishAllShared() {
-        publishShared("ranksettings", exportShared("ranksettings"));
+        // Rank definitions are seeded explicitly with /sync ranksettings; do not let
+        // a default lobby configuration overwrite a customized survival setup.
         publishShared("codes", exportShared("codes"));
         publishShared("clan", exportShared("clan"));
         publishShared("settings", exportShared("settings"));
