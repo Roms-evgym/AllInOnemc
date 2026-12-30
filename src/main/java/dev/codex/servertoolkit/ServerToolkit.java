@@ -63,6 +63,7 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
     private ChristmasItemsManager christmasItemsManager;
     private SettingsManager settingsManager;
     private VirtualEnderChestManager virtualEnderChestManager;
+    private WebDashboardManager webDashboardManager;
 
     @Override
     public void onEnable() {
@@ -120,6 +121,7 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
             });
         }
         registerCommandBridge("servers", List.of("servermenu"), (sender, args) -> onCommand(sender, null, "servers", args));
+        webDashboardManager = new WebDashboardManager(this);
         getLogger().info("ServerToolkit gestartet im " + (lobbyMode ? "LOBBY" : babyMode ? "BABY" : lifestealMode ? "LIFESTEAL" : "SURVIVAL") + "-Modus.");
     }
 
@@ -185,6 +187,7 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
 
     @Override
     public void onDisable() {
+        if (webDashboardManager != null) webDashboardManager.shutdown();
         if (authManager != null) authManager.shutdown();
         if (maceManager != null) maceManager.shutdown();
         if (replayManager != null) replayManager.shutdown();
