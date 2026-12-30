@@ -31,10 +31,11 @@ public final class BabyWorldGenerator {
         arena.setGameRule(GameRule.DO_DAYLIGHT_CYCLE, false);
         arena.setGameRule(GameRule.DO_WEATHER_CYCLE, false);
         arena.setTime(6000L);
-        if (!plugin.getConfig().getBoolean("baby.map-generated", false)) {
+        if (plugin.getConfig().getInt("baby.map-version", 0) < 2) {
             buildEndLobby();
             buildLuxuryVilla();
             plugin.getConfig().set("baby.map-generated", true);
+            plugin.getConfig().set("baby.map-version", 2);
             plugin.saveConfig();
             plugin.getLogger().info("BABY-Luxusvilla mit Pool wurde generiert.");
         }
@@ -64,6 +65,8 @@ public final class BabyWorldGenerator {
 
     private void buildLuxuryVilla() {
         int y = 78;
+        // Clear the previous generated BABY map footprint before replacing it.
+        fill(arena, -72, y - 5, -72, 72, y + 40, 72, Material.AIR);
         fill(arena, -72, y - 5, -72, 72, y - 1, 72, Material.STONE);
         fill(arena, -72, y, -72, 72, y, 72, Material.GRASS_BLOCK);
         fill(arena, -72, y + 1, -72, 72, y + 38, 72, Material.AIR);
