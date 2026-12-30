@@ -167,12 +167,12 @@ public final class BabyWorldGenerator {
         arena.getEntities().stream()
                 .filter(entity -> entity.getPersistentDataContainer().has(marker, PersistentDataType.BYTE))
                 .forEach(org.bukkit.entity.Entity::remove);
-        placeBabyBlock(marker, Material.DISPENSER, 10001, 35, 79, -20);
-        placeBabyBlock(marker, Material.IRON_BLOCK, 10002, 44, 79, -20);
+        placeBabyBlock(marker, Material.DISPENSER, 10001, 35, 81, -20);
+        placeBabyBlock(marker, Material.IRON_BLOCK, 10002, 44, 81, -20);
         placeBabyBlock(marker, Material.WHITE_BED, 10003, 12, 87, -12);
         placeBabyBlock(marker, Material.CAULDRON, 10004, -62, 79, 28);
-        placeBabyBlock(marker, Material.JUKEBOX, 10005, 38, 79, 44);
-        placeBabyBlock(marker, Material.SLIME_BLOCK, 10006, 49, 79, 44);
+        placeBabyBlock(marker, Material.JUKEBOX, 10005, 38, 80, 44);
+        placeBabyBlock(marker, Material.SLIME_BLOCK, 10006, 49, 80, 44);
     }
 
     private void placeBabyBlock(NamespacedKey marker, Material base, int modelData, int x, int y, int z) {
