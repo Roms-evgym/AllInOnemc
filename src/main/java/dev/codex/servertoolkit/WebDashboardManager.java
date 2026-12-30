@@ -97,30 +97,30 @@ public final class WebDashboardManager {
         }
         if (path.equals("/api/login") && exchange.getRequestMethod().equals("POST")) {
             String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
-            String supplied = body.replaceAll("(?s).*\\\"token\\\"\\s*:\\s*\\\"([^\\\"]*)\\\".*", "$1");
+            String supplied = body.replaceAll("(?s).*\\"token\\"\\s*:\\s*\\"([^\\"]*)\\".*", "$1");
             if (constantTimeEquals(supplied, plugin.getConfig().getString("web-dashboard.token", ""))) {
-                send(exchange, 200, "application/json", "{\\"ok\\":true}");
-            } else send(exchange, 401, "application/json", "{\\"error\\":\\"Ungültiger Token\\"}");
+                send(exchange, 200, "application/json", "{\"ok\":true}");
+            } else send(exchange, 401, "application/json", "{\"error\":\"Ungültiger Token\"}");
             return;
         }
         if (!path.startsWith("/api/")) { send(exchange, 404, "text/plain", "Not found"); return; }
-        if (!authorized(exchange)) { send(exchange, 401, "application/json", "{\\"error\\":\\"Nicht angemeldet\\"}"); return; }
+        if (!authorized(exchange)) { send(exchange, 401, "application/json", "{\"error\":\"Nicht angemeldet\"}"); return; }
         if (path.equals("/api/overview") && exchange.getRequestMethod().equals("GET")) {
             send(exchange, 200, "application/json", onMainThread(this::overviewJson));
             return;
         }
         if (path.equals("/api/action") && exchange.getRequestMethod().equals("POST")) {
             String body = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
-            String command = body.replaceAll("(?s).*\\\"command\\\"\\s*:\\s*\\\"([^\\\"]*)\\\".*", "$1").trim();
-            if (!safeCommand(command)) { send(exchange, 400, "application/json", "{\\"error\\":\\"Befehl nicht erlaubt\\"}"); return; }
+            String command = body.replaceAll("(?s).*\\"command\\"\\s*:\\s*\\"([^\\"]*)\\".*", "$1").trim();
+            if (!safeCommand(command)) { send(exchange, 400, "application/json", "{\"error\":\"Befehl nicht erlaubt\"}"); return; }
             String result = onMainThread(() -> {
                 boolean ok = Bukkit.dispatchCommand(Bukkit.getConsoleSender(), command);
-                return "{\\"ok\\":" + ok + ",\\"message\\":\\"Befehl ausgeführt\\"}";
+                return "{\"ok\":" + ok + ",\"message\":\"Befehl ausgeführt\"}";
             });
             send(exchange, 200, "application/json", result);
             return;
         }
-        send(exchange, 404, "application/json", "{\\"error\\":\\"Nicht gefunden\\"}");
+        send(exchange, 404, "application/json", "{\"error\":\"Nicht gefunden\"}");
     }
 
     private boolean safeCommand(String command) {
@@ -140,29 +140,29 @@ public final class WebDashboardManager {
 
     private String overviewJson() {
         StringBuilder out = new StringBuilder("{");
-        out.append("\\"server\\":\\"").append(json(Bukkit.getName())).append("\\",");
-        out.append("\\"mode\\":\\"").append(json(plugin.getConfig().getString("mode", "SURVIVAL"))).append("\\",");
-        out.append("\\"online\\":").append(Bukkit.getOnlinePlayers().size()).append(",");
-        out.append("\\"maxPlayers\\":").append(Bukkit.getMaxPlayers()).append(",");
-        out.append("\\"worlds\\":[");
+        out.append("\"server\":\"").append(json(Bukkit.getName())).append("\",");
+        out.append("\"mode\":\"").append(json(plugin.getConfig().getString("mode", "SURVIVAL"))).append("\",");
+        out.append("\"online\":").append(Bukkit.getOnlinePlayers().size()).append(",");
+        out.append("\"maxPlayers\":").append(Bukkit.getMaxPlayers()).append(",");
+        out.append("\"worlds\":[");
         boolean first = true;
         for (var world : Bukkit.getWorlds()) {
             if (!first) out.append(",");
             first = false;
-            out.append("{\\"name\\":\\"").append(json(world.getName())).append("\\",\\"players\\":")
+            out.append("{\"name\":\"").append(json(world.getName())).append("\",\"players\":")
                     .append(world.getPlayers().size()).append("}");
         }
-        out.append("],\\"players\\":[");
+        out.append("],\"players\":[");
         first = true;
         for (Player p : Bukkit.getOnlinePlayers().stream().sorted(Comparator.comparing(Player::getName, String.CASE_INSENSITIVE_ORDER)).toList()) {
             if (!first) out.append(",");
             first = false;
-            out.append("{\\"name\\":\\"").append(json(p.getName())).append("\\",\\"uuid\\":\\"")
-                    .append(p.getUniqueId()).append("\\",\\"world\\":\\"").append(json(p.getWorld().getName()))
-                    .append("\\",\\"health\\":").append(String.format(Locale.US, "%.1f", p.getHealth()))
-                    .append(",\\"food\\":").append(p.getFoodLevel()).append(",\\"ping\\":").append(p.getPing()).append("}");
+            out.append("{\"name\":\"").append(json(p.getName())).append("\",\"uuid\":\"")
+                    .append(p.getUniqueId()).append("\",\"world\":\"").append(json(p.getWorld().getName()))
+                    .append("\",\"health\":").append(String.format(Locale.US, "%.1f", p.getHealth()))
+                    .append(",\"food\":").append(p.getFoodLevel()).append(",\"ping\":").append(p.getPing()).append("}");
         }
-        out.append("],\\"stats\\":[");
+        out.append("],\"stats\":[");
         YamlConfiguration stats = YamlConfiguration.loadConfiguration(new java.io.File(plugin.getDataFolder(), "stats.yml"));
         var section = stats.getConfigurationSection("players");
         first = true;
@@ -170,16 +170,16 @@ public final class WebDashboardManager {
             String base = "players." + id;
             if (!first) out.append(",");
             first = false;
-            out.append("{\\"uuid\\":\\"").append(json(id)).append("\\",\\"name\\":\\"")
-                    .append(json(stats.getString(base + ".name", "Unbekannt"))).append("\\",\\"kills\\":")
-                    .append(stats.getInt(base + ".kills")).append(",\\"deaths\\":").append(stats.getInt(base + ".deaths"))
-                    .append(",\\"playtime\\":").append(stats.getLong(base + ".playtime-seconds"))
-                    .append(",\\"babyScore\\":").append(stats.getInt(base + ".baby-score"))
-                    .append(",\\"hearts\\":").append(stats.getDouble(base + ".heart-units", 0) / 2.0).append("}");
+            out.append("{\"uuid\":\"").append(json(id)).append("\",\"name\":\"")
+                    .append(json(stats.getString(base + ".name", "Unbekannt"))).append("\",\"kills\":")
+                    .append(stats.getInt(base + ".kills")).append(",\"deaths\":").append(stats.getInt(base + ".deaths"))
+                    .append(",\"playtime\":").append(stats.getLong(base + ".playtime-seconds"))
+                    .append(",\"babyScore\":").append(stats.getInt(base + ".baby-score"))
+                    .append(",\"hearts\":").append(stats.getDouble(base + ".heart-units", 0) / 2.0).append("}");
         }
-        out.append("],\\"memoryUsed\\":").append((Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory()) / 1048576L);
-        out.append(",\\"memoryMax\\":").append(Runtime.getRuntime().maxMemory() / 1048576L);
-        out.append(",\\"tunnelUrl\\":\\"").append(json(publicUrl)).append("\\"}");
+        out.append("],\"memoryUsed\":").append((Runtime.getRuntime().totalMemory() - Runtime.getRuntime().freeMemory()) / 1048576L);
+        out.append(",\"memoryMax\":").append(Runtime.getRuntime().maxMemory() / 1048576L);
+        out.append(",\"tunnelUrl\":\"").append(json(publicUrl)).append("\"}");
         return out.toString();
     }
 
@@ -200,7 +200,7 @@ public final class WebDashboardManager {
         return java.security.MessageDigest.isEqual(a.getBytes(StandardCharsets.UTF_8), b.getBytes(StandardCharsets.UTF_8));
     }
     private String json(String value) {
-        return value == null ? "" : value.replace("\\", "\\\\").replace("\\"", "\\\\"")
+        return value == null ? "" : value.replace("\", "\\\").replace("\"", "\\\"")
                 .replace("\n", "\\n").replace("\r", "\\r").replace("\t", "\\t");
     }
     private void send(HttpExchange exchange, int status, String type, String body) throws IOException {
