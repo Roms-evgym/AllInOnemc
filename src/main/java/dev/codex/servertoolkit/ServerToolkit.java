@@ -1,5 +1,6 @@
 package dev.codex.servertoolkit;
 
+import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -120,6 +121,15 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
         }
         registerCommandBridge("servers", List.of("servermenu"), (sender, args) -> onCommand(sender, null, "servers", args));
         getLogger().info("ServerToolkit gestartet im " + (lobbyMode ? "LOBBY" : babyMode ? "BABY" : lifestealMode ? "LIFESTEAL" : "SURVIVAL") + "-Modus.");
+    }
+
+    @EventHandler
+    public void onResourcePackJoin(PlayerJoinEvent event) {
+        String packUrl = getConfig().getString("resource-pack.url", "").trim();
+        if (packUrl.isEmpty()) return;
+        Bukkit.getScheduler().runTaskLater(this, () -> {
+            if (event.getPlayer().isOnline()) event.getPlayer().setResourcePack(packUrl);
+        }, 40L);
     }
 
     @EventHandler
