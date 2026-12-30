@@ -650,7 +650,31 @@ public final class UtilityManager implements CommandExecutor, Listener {
     }
     public int maxHomes(Player player) { return Math.max(1, plugin.getConfig().getInt("ranks." + getRankId(player) + ".max-homes", 1)); }
     private String rankPrefix(String id) { return color(plugin.getConfig().getString("ranks." + id + ".prefix", "&7")); }
-    private void saveRanks() { try { rankData.save(rankFile); } catch (IOException e) { plugin.getLogger().severe("Konnte ranks.yml nicht speichern: " + e.getMessage()); } }
+    String exportRankSettings() {
+        YamlConfiguration snapshot = new YamlConfiguration();
+        if (plugin.getConfig().getConfigurationSection("ranks") != null)
+            snapshot.set("ranks", plugin.getConfig().getConfigurationSection("ranks").getValues(true));
+        return snapshot.saveToString();
+    }
+
+    void importRankSettings(String yaml) throws IOException {
+        YamlConfiguration snapshot = new YamlConfiguration();
+        snapshot.loadFromString(yaml);
+        plugin.getConfig().set("ranks", null);
+        if (snapshot.getConfigurationSection("ranks") != null) {
+            for (String id : snapshot.getConfigurationSection("ranks").getKeys(false))
+                plugin.getConfig().set("ranks." + id, snapshot.get("ranks." + id));
+        }
+        plugin.saveConfig();
+        refreshAllNameplates();
+    }
+
+    private void saveRanks() {
+        try {
+            rankData.save(rankFile);
+            if (plugin.networkSyncManager() != null) plugin.networkSyncManager().publishShared("ranksettings", exportRankSettings());
+        } catch (IOException e) { plugin.getLogger().severe("Konnte ranks.yml nicht speichern: " + e.getMessage()); }
+    }
 
     public void refreshPlayerDisplay(Player player) {
         refreshPlayer(player);
