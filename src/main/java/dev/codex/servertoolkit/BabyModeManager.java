@@ -134,7 +134,6 @@ public final class BabyModeManager implements Listener {
         roles.put(player.getUniqueId(), role);
         player.closeInventory();
         player.sendMessage(color(role == Role.BABY ? "&dDu bist ein BABY! Versuche zu sterben." : "&6Du bist ERWACHSEN! Rette die Babys."));
-        if (role == Role.BABY) giveWashingMachine(player);
         checkLobby();
     }
 
@@ -258,6 +257,9 @@ public final class BabyModeManager implements Listener {
             }
         }
         for (Player player : Bukkit.getOnlinePlayers()) player.sendMessage(color(babiesWin ? "&dDie Babys haben gewonnen!" : "&6Die Erwachsenen haben gewonnen!"));
+        Player carrier = Bukkit.getOnlinePlayers().stream().findFirst().orElse(null);
+        if (carrier != null && plugin.networkSyncManager() != null)
+            plugin.networkSyncManager().publishBabyFinished(carrier, roomId);
         roles.clear();
         eliminated.clear();
         Bukkit.getScheduler().runTaskLater(plugin, () -> {
