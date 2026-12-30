@@ -264,7 +264,7 @@ public final class NetworkSyncManager implements Listener, PluginMessageListener
             if ("SYNC_IMPORT".equals(operation)) {
                 String type = in.readUTF(); String payload = in.readUTF();
                 if (in.available() != 0 || payload.length() > 30000
-                        || !type.matches("ranksettings|codes|clan|settings")) return;
+                        || !type.matches("ranksettings|codes|clan|settings|stats")) return;
                 importShared(type, decodeShared(payload));
                 carrier.sendMessage("§aSynchronisierte Daten übernommen: §e" + type);
                 return;
