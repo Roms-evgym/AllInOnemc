@@ -138,6 +138,26 @@ public final class BabyModeManager implements Listener {
         checkLobby();
     }
 
+
+    public void handleCommand(Player player, String[] args) {
+        if (args.length == 0 || args[0].equalsIgnoreCase("role")) {
+            if (roundStarted) {
+                makeSpectator(player);
+                player.sendMessage(color("&eDie Runde läuft. Du bist Zuschauer."));
+            } else openRoleMenu(player);
+            return;
+        }
+        if (args[0].equalsIgnoreCase("start")) {
+            if (!player.isOp() && !player.hasPermission("servertoolkit.baby.admin")) {
+                player.sendMessage(color("&cDafür hast du keine Rechte."));
+                return;
+            }
+            startRound();
+            return;
+        }
+        player.sendMessage(color("&e/baby role &7- Rolle auswählen"));
+    }
+
     private void checkLobby() {
         if (!plugin.isBabyMode() || roundStarted || roundFinished) return;
         long selected = roles.values().stream().filter(r -> r == Role.BABY || r == Role.ADULT).count();
