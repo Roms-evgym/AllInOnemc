@@ -2,7 +2,9 @@
   "parent": "minecraft:block/block",
   "textures": {
     "particle": "minecraft:block/baby_fridge",
-    "all": "minecraft:block/baby_fridge"
+    "front": "minecraft:block/baby_fridge",
+    "side": "minecraft:block/baby_fridge_side",
+    "top": "minecraft:block/baby_fridge_top"
   },
   "elements": [
     {
@@ -18,22 +20,22 @@
       ],
       "faces": {
         "north": {
-          "texture": "#all"
+          "texture": "#front"
         },
         "south": {
-          "texture": "#all"
+          "texture": "#front"
         },
         "east": {
-          "texture": "#all"
+          "texture": "#side"
         },
         "west": {
-          "texture": "#all"
+          "texture": "#side"
         },
         "up": {
-          "texture": "#all"
+          "texture": "#top"
         },
         "down": {
-          "texture": "#all"
+          "texture": "#top"
         }
       }
     }
