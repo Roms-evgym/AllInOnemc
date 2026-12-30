@@ -5,6 +5,10 @@ api-version: '26.3'
 description: Kleine Lobby- und Survival-Werkzeuge in einem Plugin.
 softdepend: [Vault, SMPCore, LuckPerms, LuckTAB, voicechat, floodgate]
 commands:
+  webadmin:
+    description: Erstellt einen einmaligen Code für das Web-Admin-Dashboard.
+    usage: /webadmin
+    permission: servertoolkit.webadmin
   register:
     description: Erstellt ein AllInOne-Konto in der Lobby.
     usage: /register <Passwort> <Passwort-wiederholen>
@@ -495,3 +499,8 @@ permissions:
   servertoolkit.trash.use:
     description: Darf den Papierkorb verwenden.
     default: true
+
+permissions:
+  servertoolkit.webadmin:
+    description: Darf einen einmaligen Website-Admin-Verbindungscode erstellen.
+    default: op
