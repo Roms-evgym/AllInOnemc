@@ -125,10 +125,8 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
 
     @EventHandler
     public void onResourcePackJoin(PlayerJoinEvent event) {
-        String packUrl = getConfig().getString("resource-pack.url", "").trim();
-        if (packUrl.isEmpty()) return;
         Bukkit.getScheduler().runTaskLater(this, () -> {
-            if (event.getPlayer().isOnline()) event.getPlayer().setResourcePack(packUrl);
+            if (event.getPlayer().isOnline() && embeddedResourcePackHost != null) embeddedResourcePackHost.send(event.getPlayer());
         }, 40L);
     }
 
@@ -179,7 +177,8 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
 
     @Override
     public void onDisable() {
-        if (embeddedResourcePackHost != null) embeddedResourcePackHost.shutdown();\n        if (authManager != null) authManager.shutdown();
+        if (embeddedResourcePackHost != null) embeddedResourcePackHost.shutdown();
+        if (authManager != null) authManager.shutdown();
         if (maceManager != null) maceManager.shutdown();
         if (replayManager != null) replayManager.shutdown();
         if (combatStatsManager != null) combatStatsManager.shutdown();
