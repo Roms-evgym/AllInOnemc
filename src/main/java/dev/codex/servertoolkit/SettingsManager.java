@@ -140,7 +140,7 @@ final class SettingsManager implements Listener {
     }
 
     String exportData() { return data.saveToString(); }
-    void importData(String yaml) throws IOException {
+    void importData(String yaml) throws Exception {
         data.loadFromString(yaml);
         data.save(file);
     }
