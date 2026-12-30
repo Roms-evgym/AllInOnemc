@@ -36,6 +36,9 @@ commands:
   hearts:
     description: Zeigt deine Lifesteal-Herzen.
     usage: /hearts
+  baby:
+    description: BABY-Modus Rollen- und Rundensteuerung.
+    usage: /baby [role|start]
   report:
     description: Sichert die letzten zehn Minuten eines Spielers als Cheat-Report.
     usage: /report [gui|preset|<Spieler> [Grund]]
@@ -215,6 +218,12 @@ commands:
     usage: /sync <rank|ranksettings|codes|clan|settings|money|bounty|stats> <Quellserver> <Zielserver>
     permission: servertoolkit.sync
 permissions:
+  servertoolkit.command.baby:
+    description: Darf BABY-Modus-Befehle verwenden.
+    default: true
+  servertoolkit.baby.admin:
+    description: Darf BABY-Runden administrativ starten.
+    default: op
   servertoolkit.sync:
     description: Darf ausgewählte Daten zwischen Netzwerkservern synchronisieren.
     default: op
