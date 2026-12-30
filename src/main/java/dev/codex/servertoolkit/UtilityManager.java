@@ -87,7 +87,7 @@ public final class UtilityManager implements CommandExecutor, Listener {
         plugin.getConfig().addDefault("voice-menu.title", "&8Simple Voice Chat");
         plugin.getConfig().addDefault("voice-menu.accent", "&b");
         plugin.getConfig().options().copyDefaults(true);
-        plugin.saveConfig();
+        plugin.saveConfig(); publishRankSettings();
     }
 
     @Override
@@ -257,7 +257,7 @@ public final class UtilityManager implements CommandExecutor, Listener {
                 if (id.isBlank()) { player.sendMessage(color("&cDie Rang-ID darf nur a-z, 0-9, _ und - enthalten.")); return; }
                 plugin.getConfig().set("ranks." + id + ".prefix", String.join(" ", java.util.Arrays.copyOfRange(args, 2, args.length)));
                 plugin.getConfig().set("ranks." + id + ".display", id.substring(0, 1).toUpperCase(Locale.ROOT) + id.substring(1));
-                plugin.saveConfig();
+                plugin.saveConfig(); publishRankSettings();
                 player.sendMessage(color("&aRang " + rankPrefix(id) + " &aerstellt. Vergabe: &f/rank set <Spieler> " + id));
             }
             case "perm" -> {
@@ -269,7 +269,7 @@ public final class UtilityManager implements CommandExecutor, Listener {
                 if (action.equals("add") && !permissions.contains(node)) permissions.add(node);
                 else if (action.equals("remove")) permissions.remove(node);
                 else if (!action.equals("add")) { player.sendMessage(color("&cAktion muss add oder remove sein.")); return; }
-                plugin.getConfig().set("ranks." + id + ".permissions", permissions); plugin.saveConfig();
+                plugin.getConfig().set("ranks." + id + ".permissions", permissions); plugin.saveConfig(); publishRankSettings();
                 for (Player online : Bukkit.getOnlinePlayers()) if (getRankId(online).equals(id)) refreshPlayer(online);
                 player.sendMessage(color("&aRecht " + node + " für Rang " + id + " aktualisiert."));
             }
@@ -279,7 +279,7 @@ public final class UtilityManager implements CommandExecutor, Listener {
                 if (!plugin.getConfig().isConfigurationSection("ranks." + id)) { player.sendMessage(color("&cUnbekannter Rang.")); return; }
                 if (!code.matches("&[0-9a-fk-or]")) { player.sendMessage(color("&cFarbcode z. B. &6, &b oder &d.")); return; }
                 String display = plugin.getConfig().getString("ranks." + id + ".display", id).toUpperCase(Locale.ROOT);
-                plugin.getConfig().set("ranks." + id + ".prefix", code + display); plugin.saveConfig();
+                plugin.getConfig().set("ranks." + id + ".prefix", code + display); plugin.saveConfig(); publishRankSettings();
                 for (Player online : Bukkit.getOnlinePlayers()) if (getRankId(online).equals(id)) refreshPlayer(online);
                 player.sendMessage(color("&aFarbe für Rang " + id + " aktualisiert."));
             }
@@ -288,7 +288,7 @@ public final class UtilityManager implements CommandExecutor, Listener {
                 String id = args[1].toLowerCase(Locale.ROOT);
                 if (!plugin.getConfig().isConfigurationSection("ranks." + id)) { player.sendMessage(color("&cUnbekannter Rang.")); return; }
                 String prefix = String.join(" ", java.util.Arrays.copyOfRange(args, 2, args.length));
-                plugin.getConfig().set("ranks." + id + ".prefix", prefix); plugin.saveConfig();
+                plugin.getConfig().set("ranks." + id + ".prefix", prefix); plugin.saveConfig(); publishRankSettings();
                 for (Player online : Bukkit.getOnlinePlayers()) if (getRankId(online).equals(id)) refreshPlayer(online);
                 player.sendMessage(color("&aPrefix für Rang " + id + " aktualisiert."));
             }
@@ -298,7 +298,7 @@ public final class UtilityManager implements CommandExecutor, Listener {
                 if (!plugin.getConfig().isConfigurationSection("ranks." + id)) { player.sendMessage(color("&cUnbekannter Rang.")); return; }
                 int amount; try { amount = Integer.parseInt(args[2]); } catch (NumberFormatException ex) { player.sendMessage(color("&cAnzahl muss eine Zahl sein.")); return; }
                 if (amount < 1 || amount > 100) { player.sendMessage(color("&cErlaubt sind 1 bis 100 Homes.")); return; }
-                plugin.getConfig().set("ranks." + id + ".max-homes", amount); plugin.saveConfig();
+                plugin.getConfig().set("ranks." + id + ".max-homes", amount); plugin.saveConfig(); publishRankSettings();
                 player.sendMessage(color("&aRang " + id + " darf jetzt " + amount + " Homes setzen."));
             }
             default -> player.sendMessage(color("&e/rank gui|list|set|remove|create|perm|color|prefix|homes"));
@@ -315,7 +315,7 @@ public final class UtilityManager implements CommandExecutor, Listener {
         }
         plugin.getConfig().set("voice-menu.accent", args[1]);
         plugin.getConfig().set("voice-menu.title", args[1] + "Simple Voice Chat");
-        plugin.saveConfig();
+        plugin.saveConfig(); publishRankSettings();
         player.sendMessage(color("&aVoice-Menüfarbe wurde geändert."));
     }
 
@@ -347,20 +347,20 @@ public final class UtilityManager implements CommandExecutor, Listener {
         int homes = plugin.getConfig().getInt("ranks." + id + ".max-homes", 1);
         options.add(new PopupMenuManager.MenuOption("Homes −", "Aktuell: " + homes, () -> {
             plugin.getConfig().set("ranks." + id + ".max-homes", Math.max(1, homes - 1));
-            plugin.saveConfig(); openRankEditor(player, id);
+            plugin.saveConfig(); publishRankSettings(); openRankEditor(player, id);
         }));
         options.add(new PopupMenuManager.MenuOption("Homes +", "Aktuell: " + homes, () -> {
             plugin.getConfig().set("ranks." + id + ".max-homes", Math.min(100, homes + 1));
-            plugin.saveConfig(); openRankEditor(player, id);
+            plugin.saveConfig(); publishRankSettings(); openRankEditor(player, id);
         }));
         int weight = plugin.getConfig().getInt("ranks." + id + ".weight", 0);
         options.add(new PopupMenuManager.MenuOption("Ranggewicht −", "Aktuell: " + weight, () -> {
             plugin.getConfig().set("ranks." + id + ".weight", Math.max(-1000, weight - 1));
-            plugin.saveConfig(); openRankEditor(player, id);
+            plugin.saveConfig(); publishRankSettings(); openRankEditor(player, id);
         }));
         options.add(new PopupMenuManager.MenuOption("Ranggewicht +", "Aktuell: " + weight, () -> {
             plugin.getConfig().set("ranks." + id + ".weight", Math.min(1000, weight + 1));
-            plugin.saveConfig(); openRankEditor(player, id);
+            plugin.saveConfig(); publishRankSettings(); openRankEditor(player, id);
         }));
         options.add(new PopupMenuManager.MenuOption("Alle Minecraft-, Paper- und Plugin-Rechte", "Alle registrierten Permission-Nodes anzeigen",
                 () -> openVanillaPermissionMenu(player, id, 0)));
@@ -372,7 +372,7 @@ public final class UtilityManager implements CommandExecutor, Listener {
                     enabled ? "Recht entfernen" : "Recht hinzufügen", () -> {
                         List<String> perms = new ArrayList<>(plugin.getConfig().getStringList("ranks." + id + ".permissions"));
                         if (!perms.remove(permission)) perms.add(permission);
-                        plugin.getConfig().set("ranks." + id + ".permissions", perms); plugin.saveConfig();
+                        plugin.getConfig().set("ranks." + id + ".permissions", perms); plugin.saveConfig(); publishRankSettings();
                         for (Player online : Bukkit.getOnlinePlayers()) if (getRankId(online).equals(id)) refreshPlayer(online);
                         openRankEditor(player, id);
                     }));
@@ -412,7 +412,7 @@ public final class UtilityManager implements CommandExecutor, Listener {
                     active ? "Recht entfernen" : "Recht hinzufügen", () -> {
                         List<String> permissions = new ArrayList<>(plugin.getConfig().getStringList("ranks." + id + ".permissions"));
                         if (!permissions.remove(node)) permissions.add(node);
-                        plugin.getConfig().set("ranks." + id + ".permissions", permissions); plugin.saveConfig();
+                        plugin.getConfig().set("ranks." + id + ".permissions", permissions); plugin.saveConfig(); publishRankSettings();
                         for (Player online : Bukkit.getOnlinePlayers()) if (getRankId(online).equals(id)) refreshPlayer(online);
                         openVanillaPermissionMenu(player, id, currentPage);
                     }));
@@ -563,7 +563,7 @@ public final class UtilityManager implements CommandExecutor, Listener {
                 plugin.getConfig().set("ranks." + id + ".display", id.substring(0, 1).toUpperCase(Locale.ROOT) + id.substring(1));
                 plugin.getConfig().set("ranks." + id + ".prefix", "&7" + id.toUpperCase(Locale.ROOT));
                 plugin.getConfig().set("ranks." + id + ".weight", 0); plugin.getConfig().set("ranks." + id + ".max-homes", 1);
-                plugin.saveConfig(); player.sendMessage(color("&aRang &f" + id + " &aerstellt.")); openRankEditor(player, id); return;
+                plugin.saveConfig(); publishRankSettings(); player.sendMessage(color("&aRang &f" + id + " &aerstellt.")); openRankEditor(player, id); return;
             }
             if (!plugin.getConfig().isConfigurationSection("ranks." + pending.rankId())) {
                 pendingRankInputs.remove(uuid); player.sendMessage(color("&cDieser Rang existiert nicht mehr.")); return;
@@ -580,7 +580,7 @@ public final class UtilityManager implements CommandExecutor, Listener {
                 List<String> permissions = new ArrayList<>(plugin.getConfig().getStringList(path));
                 if (!permissions.contains(node)) permissions.add(node);
                 plugin.getConfig().set(path, permissions);
-                plugin.saveConfig();
+                plugin.saveConfig(); publishRankSettings();
                 for (Player online : Bukkit.getOnlinePlayers()) if (getRankId(online).equals(pending.rankId())) refreshPlayer(online);
                 player.sendMessage(color("&aPermission &f" + node + " &awurde hinzugefügt."));
                 openVanillaPermissionMenu(player, pending.rankId(), 0);
@@ -590,7 +590,7 @@ public final class UtilityManager implements CommandExecutor, Listener {
                 player.sendMessage(color("&cText muss 1 bis 48 Zeichen lang sein.")); return;
             }
             String path = "ranks." + pending.rankId() + (pending.type().equals("prefix") ? ".prefix" : ".display");
-            plugin.getConfig().set(path, text); plugin.saveConfig(); pendingRankInputs.remove(uuid);
+            plugin.getConfig().set(path, text); plugin.saveConfig(); publishRankSettings(); pendingRankInputs.remove(uuid);
             for (Player online : Bukkit.getOnlinePlayers()) if (getRankId(online).equals(pending.rankId())) refreshPlayer(online);
             player.sendMessage(color("&aRang wurde gespeichert.")); openRankEditor(player, pending.rankId());
         });
@@ -634,6 +634,7 @@ public final class UtilityManager implements CommandExecutor, Listener {
     }
 
     void applySyncedRank(UUID uuid, String rankId) {
+        applyingRankSettingsSync = true;
         String path = "ranks." + rankId;
         if (!plugin.getConfig().isConfigurationSection(path)) {
             // Create a safe placeholder so custom ranks can travel between servers
@@ -645,6 +646,7 @@ public final class UtilityManager implements CommandExecutor, Listener {
             plugin.saveConfig();
             plugin.getLogger().warning("Proxy sent rank '" + rankId + "' which was not configured locally; created a basic rank entry. Copy its full rank configuration to synchronize permissions and prefix.");
         }
+        applyingRankSettingsSync = false;
         rankData.set("players." + uuid, rankId);
         saveRanks();
         refreshPlayer(Bukkit.getPlayer(uuid));
@@ -673,6 +675,7 @@ public final class UtilityManager implements CommandExecutor, Listener {
                 plugin.getConfig().set("ranks." + id, snapshot.get("ranks." + id));
         }
         plugin.saveConfig();
+        applyingRankSettingsSync = false;
         refreshAllNameplates();
     }
 
@@ -814,13 +817,13 @@ public final class UtilityManager implements CommandExecutor, Listener {
             String id = action.substring(7);
             String path = "ranks." + id + ".max-homes";
             int value = plugin.getConfig().getInt(path, 1) + (action.charAt(5) == '+' ? 1 : -1);
-            plugin.getConfig().set(path, Math.max(1, Math.min(100, value))); plugin.saveConfig(); openRankEditor(player, id); return;
+            plugin.getConfig().set(path, Math.max(1, Math.min(100, value))); plugin.saveConfig(); publishRankSettings(); openRankEditor(player, id); return;
         }
         if (action.startsWith("weight+") || action.startsWith("weight-")) {
             String id = action.substring(8);
             String path = "ranks." + id + ".weight";
             int value = plugin.getConfig().getInt(path, 0) + (action.charAt(6) == '+' ? 1 : -1);
-            plugin.getConfig().set(path, Math.max(-1000, Math.min(1000, value))); plugin.saveConfig(); openRankEditor(player, id); return;
+            plugin.getConfig().set(path, Math.max(-1000, Math.min(1000, value))); plugin.saveConfig(); publishRankSettings(); openRankEditor(player, id); return;
         }
         if (action.startsWith("vanillaperms:")) {
             openVanillaPermissionMenu(player, action.substring("vanillaperms:".length()), 0); return;
@@ -840,7 +843,7 @@ public final class UtilityManager implements CommandExecutor, Listener {
             List<String> permissions = new ArrayList<>(plugin.getConfig().getStringList(path));
             if (!permissions.remove(parts[3])) permissions.add(parts[3]);
             plugin.getConfig().set(path, permissions);
-            plugin.saveConfig();
+            plugin.saveConfig(); publishRankSettings();
             for (Player online : Bukkit.getOnlinePlayers()) if (getRankId(online).equals(parts[1])) refreshPlayer(online);
             openVanillaPermissionMenu(player, parts[1], Integer.parseInt(parts[2]));
             return;
@@ -852,7 +855,7 @@ public final class UtilityManager implements CommandExecutor, Listener {
             List<String> permissions = plugin.getConfig().getStringList(path);
             if (permissions.remove(parts[2])) { /* toggled off */ }
             else permissions.add(parts[2]);
-            plugin.getConfig().set(path, permissions); plugin.saveConfig();
+            plugin.getConfig().set(path, permissions); plugin.saveConfig(); publishRankSettings();
             for (Player online : Bukkit.getOnlinePlayers()) if (getRankId(online).equals(parts[1])) refreshPlayer(online);
             openRankEditor(player, parts[1]);
         }
