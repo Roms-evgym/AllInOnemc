@@ -66,6 +66,9 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
     public void onEnable() {
         saveDefaultConfig();
         getConfig().addDefault("proxy.lobby-server", "Lobby");
+        getConfig().addDefault("baby.lobby-world", "baby_lobby");
+        getConfig().addDefault("baby.arena-world", "baby_arena");
+        getConfig().addDefault("baby.map-generated", false);
         getConfig().options().copyDefaults(true);
         saveConfig();
         getServer().getMessenger().registerOutgoingPluginChannel(this, "BungeeCord");
@@ -114,7 +117,7 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
             });
         }
         registerCommandBridge("servers", List.of("servermenu"), (sender, args) -> onCommand(sender, null, "servers", args));
-        getLogger().info("ServerToolkit gestartet im " + (lobbyMode ? "LOBBY" : "SURVIVAL") + "-Modus.");
+        getLogger().info("ServerToolkit gestartet im " + (lobbyMode ? "LOBBY" : babyMode ? "BABY" : lifestealMode ? "LIFESTEAL" : "SURVIVAL") + "-Modus.");
     }
 
     @EventHandler
