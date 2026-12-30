@@ -1,5 +1,6 @@
 # Für den Lobby-Server: mode: LOBBY
 # Für den Survival-Server: mode: SURVIVAL
+# Für den Lifesteal-Server: mode: LIFESTEAL
 mode: SURVIVAL
 
 # Standardzustand für Content-Pranks bei Spielern ohne eigene Einstellung.
@@ -134,6 +135,53 @@ sell-prices:
   CARROT: 0.25
   POTATO: 0.25
   SUGAR_CANE: 0.2
+
+
+# Lifesteal: eigene Preise, eigenes Auktionshaus und eigene Spieler-Aufträge.
+# Die Markt-Daten werden separat in market-lifesteal.yml gespeichert.
+lifesteal:
+  starting-hearts: 10
+  min-hearts: 1
+  max-hearts: 20
+  shop:
+    items:
+      DIAMOND:
+        price: 350
+        amount: 1
+      IRON_INGOT:
+        price: 18
+        amount: 1
+      GOLD_INGOT:
+        price: 28
+        amount: 1
+      EMERALD:
+        price: 140
+        amount: 1
+      ENDER_PEARL:
+        price: 65
+        amount: 1
+      GOLDEN_APPLE:
+        price: 220
+        amount: 1
+      GOLDEN_CARROT:
+        price: 35
+        amount: 1
+      OBSIDIAN:
+        price: 90
+        amount: 1
+      TOTEM_OF_UNDYING:
+        price: 2500
+        amount: 1
+      NETHERITE_INGOT:
+        price: 1800
+        amount: 1
+  sell-prices:
+    DIAMOND: 75
+    IRON_INGOT: 4
+    GOLD_INGOT: 7
+    EMERALD: 30
+    OBSIDIAN: 12
+    NETHERITE_INGOT: 500
 
 # LuckTAB kann parallel den TAB verwalten; aktiviere die Sidebar nur wenn LuckTAB
 # keine eigene Sidebar anzeigt.
