@@ -162,7 +162,6 @@ final class ContentToolsManager implements Listener {
         enabled = args[0].equalsIgnoreCase("on");
         plugin.getConfig().set("prank-enabled." + player.getUniqueId(), enabled);
         plugin.saveConfig();
-        if (plugin.networkSyncManager() != null) plugin.networkSyncManager().publishPrank(player, enabled);
         player.sendMessage(enabled ? "§aPranks aktiviert. Admins dürfen jetzt Lag- und Crash-Simulationen starten." : "§cPranks deaktiviert. Lag- und Crash-Simulationen sind für dich gesperrt.");
         if (!enabled) {
             stopLag(player, "§cDeine laufende Lag-Simulation wurde wegen /prank off beendet.");
@@ -245,9 +244,6 @@ final class ContentToolsManager implements Listener {
             nickSessions.put(player.getUniqueId(), new NickSession(original, selectedNick, selectedRank, skinName));
             player.setPlayerProfile(disguised);
             refreshDisguisedProfileForViewers(player);
-            if (plugin.networkSyncManager() != null) {
-                plugin.networkSyncManager().publishNick(player, selectedNick, selectedRank, skinName);
-            }
             plugin.utilityManager().refreshPlayerDisplay(player);
             updateNickNameplate(player);
             String rankDisplay = plugin.getConfig().getString("ranks." + selectedRank + ".display", selectedRank);
@@ -284,9 +280,6 @@ final class ContentToolsManager implements Listener {
         refreshDisguisedProfileForViewers(player);
         removeNickNameplate(player);
         plugin.utilityManager().refreshPlayerDisplay(player);
-        if (synchronize && plugin.networkSyncManager() != null) {
-            plugin.networkSyncManager().clearNick(player);
-        }
         player.sendMessage("§aDein echter Name und Skin wurden wiederhergestellt.");
     }
 
