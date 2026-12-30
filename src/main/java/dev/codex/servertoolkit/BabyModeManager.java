@@ -171,9 +171,24 @@ public final class BabyModeManager implements Listener {
         startRound();
     }
 
+    public void startRoundFromProxy(String incomingRoomId) {
+        if (incomingRoomId == null || !incomingRoomId.equals(roomId)) return;
+        startRound();
+    }
+
     private void startRound() {
         if (roundStarted || roundFinished) return;
+        long babiesReady = roles.values().stream().filter(r -> r == Role.BABY).count();
+        long adultsReady = roles.values().stream().filter(r -> r == Role.ADULT).count();
+        if (babiesReady == 0 || adultsReady == 0) {
+            for (Player player : Bukkit.getOnlinePlayers())
+                player.sendMessage(color("&cZum Start wird mindestens ein Baby und ein Erwachsener benötigt. Wähle zuerst deine Rolle."));
+            return;
+        }
         roundStarted = true;
+        Player carrier = Bukkit.getOnlinePlayers().stream().findFirst().orElse(null);
+        if (carrier != null && plugin.networkSyncManager() != null)
+            plugin.networkSyncManager().publishBabyRunning(carrier, roomId);
         secondsLeft = Math.max(30, plugin.getConfig().getInt("baby.round-seconds", 180));
         for (Player player : Bukkit.getOnlinePlayers()) {
             Role role = roles.get(player.getUniqueId());
