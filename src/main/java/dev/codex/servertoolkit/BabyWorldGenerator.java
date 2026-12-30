@@ -75,12 +75,12 @@ public final class BabyWorldGenerator {
         fill(arena, -2, y + 1, 30, 2, y + 1, 70, Material.SMOOTH_QUARTZ);
         fill(arena, -25, y + 1, 24, 25, y + 1, 30, Material.POLISHED_ANDESITE);
         for (int x = -68; x <= 68; x++) {
-            arena.getBlockAt(x, y + 1, -68).setType(Material.QUARTZ_WALL, false);
-            arena.getBlockAt(x, y + 1, 68).setType(Material.QUARTZ_WALL, false);
+            arena.getBlockAt(x, y + 1, -68).setType(Material.SMOOTH_QUARTZ, false);
+            arena.getBlockAt(x, y + 1, 68).setType(Material.SMOOTH_QUARTZ, false);
         }
         for (int z = -67; z <= 67; z++) {
-            arena.getBlockAt(-68, y + 1, z).setType(Material.QUARTZ_WALL, false);
-            arena.getBlockAt(68, y + 1, z).setType(Material.QUARTZ_WALL, false);
+            arena.getBlockAt(-68, y + 1, z).setType(Material.SMOOTH_QUARTZ, false);
+            arena.getBlockAt(68, y + 1, z).setType(Material.SMOOTH_QUARTZ, false);
         }
         for (int x : new int[]{-55, -42, 42, 55}) {
             fill(arena, x - 2, y + 1, -58, x + 2, y + 4, -54, Material.OAK_LEAVES);
@@ -95,8 +95,8 @@ public final class BabyWorldGenerator {
         for (int x = -19; x <= 19; x += 2) arena.getBlockAt(x, y + 10, -23).setType(Material.IRON_BARS, false);
         // Roof terrace and parapet.
         fill(arena, -28, y + 12, -27, 28, y + 12, 21, Material.SMOOTH_QUARTZ);
-        fill(arena, -28, y + 13, -27, 28, y + 13, -27, Material.QUARTZ_WALL);
-        fill(arena, -28, y + 13, 21, 28, y + 13, 21, Material.QUARTZ_WALL);
+        fill(arena, -28, y + 13, -27, 28, y + 13, -27, Material.SMOOTH_QUARTZ);
+        fill(arena, -28, y + 13, 21, 28, y + 13, 21, Material.SMOOTH_QUARTZ);
         // Entrance, foyer, living room and kitchen furniture.
         fill(arena, -4, y + 1, -25, 4, y + 1, -22, Material.SMOOTH_QUARTZ);
         fill(arena, -7, y + 1, -17, 7, y + 1, -7, Material.SPRUCE_PLANKS);
