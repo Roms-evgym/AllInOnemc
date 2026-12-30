@@ -652,8 +652,13 @@ public final class UtilityManager implements CommandExecutor, Listener {
     private String rankPrefix(String id) { return color(plugin.getConfig().getString("ranks." + id + ".prefix", "&7")); }
     String exportRankSettings() {
         YamlConfiguration snapshot = new YamlConfiguration();
-        if (plugin.getConfig().getConfigurationSection("ranks") != null)
-            snapshot.set("ranks", plugin.getConfig().getConfigurationSection("ranks").getValues(true));
+        if (plugin.getConfig().getConfigurationSection("ranks") != null) {
+            var ranks = plugin.getConfig().getConfigurationSection("ranks");
+            for (String id : ranks.getKeys(false)) {
+                var section = ranks.getConfigurationSection(id);
+                if (section != null) snapshot.set("ranks." + id, section.getValues(false));
+            }
+        }
         return snapshot.saveToString();
     }
 
