@@ -31,8 +31,11 @@ commands:
     description: Zeigt die serverübergreifende Spielzeit.
     usage: /playtime [Spieler]
   stats:
-    description: Zeigt Kills, Tode und Spielzeit.
+    description: Zeigt netzwerkweit synchronisierte Kills, Tode, Spielzeit und Lifesteal-Herzen.
     usage: /stats [Spieler]
+  hearts:
+    description: Zeigt deine Lifesteal-Herzen.
+    usage: /hearts
   report:
     description: Sichert die letzten zehn Minuten eines Spielers als Cheat-Report.
     usage: /report [gui|preset|<Spieler> [Grund]]
@@ -209,7 +212,7 @@ commands:
     permission: servertoolkit.admin
   sync:
     description: Synchronisiert einen einzelnen Datentyp zwischen Netzwerkservern.
-    usage: /sync <rank|ranksettings|codes|clan|settings|money|bounty> <Quellserver> <Zielserver>
+    usage: /sync <rank|ranksettings|codes|clan|settings|money|bounty|stats> <Quellserver> <Zielserver>
     permission: servertoolkit.sync
 permissions:
   servertoolkit.sync:
