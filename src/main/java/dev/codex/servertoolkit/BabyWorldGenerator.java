@@ -21,6 +21,8 @@ public final class BabyWorldGenerator {
     public void generateIfNeeded() {
         String lobbyName = plugin.getConfig().getString("baby.lobby-world", "baby_lobby");
         String arenaName = plugin.getConfig().getString("baby.arena-world", "baby_arena");
+        if (lobbyName == null || lobbyName.isBlank()) lobbyName = "baby_lobby";
+        if (arenaName == null || arenaName.isBlank()) arenaName = "baby_arena";
         lobby = Bukkit.getWorld(lobbyName);
         if (lobby == null) lobby = new WorldCreator(lobbyName).environment(World.Environment.THE_END).createWorld();
         arena = Bukkit.getWorld(arenaName);
