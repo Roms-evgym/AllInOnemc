@@ -38,7 +38,7 @@ public final class MarketManager implements CommandExecutor, Listener {
 
     public MarketManager(ServerToolkit plugin) {
         this.plugin = plugin;
-        this.file = new File(plugin.getDataFolder(), "market.yml");
+        this.file = new File(plugin.getDataFolder(), plugin.isLifestealMode() ? "market-lifesteal.yml" : "market.yml");
         if (!file.exists()) {
             file.getParentFile().mkdirs();
             try { file.createNewFile(); } catch (IOException exception) {
