@@ -149,6 +149,7 @@ public final class NetworkSyncManager implements Listener, PluginMessageListener
 
     private String modeKey() {
         if (plugin.isLobbyMode()) return "lobby";
+        if (plugin.isBabyMode()) return "baby";
         return plugin.isLifestealMode() ? "lifesteal" : "survival";
     }
 
@@ -175,7 +176,7 @@ public final class NetworkSyncManager implements Listener, PluginMessageListener
                 return;
             }
             String encoded = Base64.getEncoder().encodeToString(compressed);
-            send(player, out -> { out.writeUTF("STATE_SET"); out.writeUTF(player.getUniqueId().toString()); out.writeUTF(plugin.isLobbyMode() ? "lobby" : "survival"); out.writeUTF(encoded); });
+            send(player, out -> { out.writeUTF("STATE_SET"); out.writeUTF(player.getUniqueId().toString()); out.writeUTF(modeKey()); out.writeUTF(encoded); });
         } catch (Exception ex) {
             plugin.getLogger().warning("Could not serialize cross-server state for " + player.getName() + ": " + ex.getMessage());
         }
@@ -249,6 +250,19 @@ public final class NetworkSyncManager implements Listener, PluginMessageListener
         if (!CHANNEL.equals(channel) || message == null || message.length > 32767) return;
         try (DataInputStream in = new DataInputStream(new ByteArrayInputStream(message))) {
             String operation = in.readUTF();
+
+            if ("BABY_JOIN".equals(operation)) {
+                UUID playerId = UUID.fromString(in.readUTF());
+                String roomId = in.readUTF();
+                String ownerId = in.readUTF();
+                int maxPlayers = in.readInt();
+                boolean running = in.readBoolean();
+                if (in.available() != 0 || !playerId.equals(carrier.getUniqueId())
+                        || roomId.length() > 64 || ownerId.length() > 64 || maxPlayers < 2 || maxPlayers > 32) return;
+                if (plugin.babyModeManager() != null)
+                    plugin.babyModeManager().networkJoin(playerId, roomId, maxPlayers, running);
+                return;
+            }
 
             if ("SYNC_EXPORT_REQUEST".equals(operation)) {
                 String type = in.readUTF(); String target = in.readUTF();
