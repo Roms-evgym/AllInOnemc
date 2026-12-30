@@ -199,5 +199,5 @@ scoreboard:
 
 # Das Resource-Pack wird per GitHub Pages über HTTPS ausgeliefert.
 resource-pack:
-  url: "https://roms-evgym.github.io/AllInOnemc/resource-pack.zip"
+  url: "https://raw.githubusercontent.com/Roms-evgym/AllInOnemc/main/resource-pack.zip"
   sha1: ""
