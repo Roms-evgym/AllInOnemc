@@ -29,6 +29,20 @@
         <groupId>org.apache.maven.plugins</groupId><artifactId>maven-compiler-plugin</artifactId><version>3.14.1</version>
         <configuration><release>25</release></configuration>
       </plugin>
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId><artifactId>maven-antrun-plugin</artifactId><version>3.1.0</version>
+        <executions>
+          <execution>
+            <id>zip-embedded-resource-pack</id><phase>process-resources</phase><goals><goal>run</goal></goals>
+            <configuration>
+              <target>
+                <mkdir dir="${project.build.outputDirectory}"/>
+                <zip destfile="${project.build.outputDirectory}/resource-pack.zip" basedir="${project.basedir}/resource-pack"/>
+              </target>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
     </plugins>
   </build>
 </project>
