@@ -508,6 +508,7 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
     CombatStatsManager combatStatsManager() { return combatStatsManager; }
     ClanManager clanManager() { return clanManager; }
     EconomyManager economyManager() { return economyManager; }
+    MarketManager marketManager() { return marketManager; }
     NetworkSyncManager networkSyncManager() { return networkSyncManager; }
     RedeemCodeManager redeemCodeManager() { return redeemCodeManager; }
     PopupMenuManager popupMenuManager() { return popupMenuManager; }
