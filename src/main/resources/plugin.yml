@@ -504,3 +504,11 @@ permissions:
   servertoolkit.webadmin:
     description: Darf einen einmaligen Website-Admin-Verbindungscode erstellen.
     default: op
+
+  chan:
+    description: Wechselt den aktiven Chat-Channel.
+    usage: /chan [Channel|create|invite|accept|leave]
+permissions:
+  servertoolkit.chat.staff:
+    description: Erlaubt den Zugriff auf den Staff-Chat-Channel.
+    default: op
