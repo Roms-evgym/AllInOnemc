@@ -570,6 +570,14 @@ public final class ModerationManager implements Listener {
         }
     }
 
+    public boolean isVanished(Player player) {
+        return player != null && data.getBoolean("vanished." + player.getUniqueId(), false);
+    }
+
+    public boolean canSeeVanish(Player viewer, Player vanished) {
+        return viewer != null && vanished != null && canSee(viewer, vanished);
+    }
+
     private boolean canSee(Player viewer, Player vanished) {
         if (viewer.isOp() || viewer.hasPermission("servertoolkit.vanish.see")) return true;
         UtilityManager utility = plugin.utilityManager();
