@@ -147,7 +147,7 @@ public final class ChatChannelManager implements Listener {
         Bukkit.getScheduler().runTask(plugin, () -> {
             if (!sender.isOnline()) return;
             String channel = current(sender);
-            String label = channel.equals("general") ? "Allgemein" : channelLabel(sender, channel);
+            String label = channel.equals("general") ? "" : channelLabel(sender, channel);
             plugin.networkSyncManager().publishChannelChat(sender, label, message);
         });
     }
@@ -171,10 +171,10 @@ public final class ChatChannelManager implements Listener {
 
     private String channelLabel(Player player, String channel) {
         return switch (channel) {
-            case "rank" -> "Rang " + plugin.utilityManager().rankId(player);
+            case "rank" -> "RANK";
             case "clan" -> "Clan";
             case "staff" -> "Staff";
-            default -> "Privat: " + data.getString("channels." + channel.substring(8) + ".name", channel.substring(8));
+            default -> data.getString("channels." + channel.substring(8) + ".name", channel.substring(8));
         };
     }
 
