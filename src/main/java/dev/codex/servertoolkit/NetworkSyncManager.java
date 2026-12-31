@@ -62,8 +62,7 @@ public final class NetworkSyncManager implements Listener, PluginMessageListener
     }
 
     public void publishChannelChat(Player player, String channelName, String message) {
-        if (player == null || !player.isOnline() || channelName == null || channelName.isBlank()
-                || channelName.length() > 64 || message == null || message.isBlank() || message.length() > 2000) return;
+        if (player == null || !player.isOnline() || channelName == null || channelName.length() > 64 || message == null || message.isBlank() || message.length() > 2000) return;
         send(player, out -> { out.writeUTF("CHANNEL_CHAT"); out.writeUTF(player.getUniqueId().toString());
             out.writeUTF(channelName); out.writeUTF(message); });
     }
