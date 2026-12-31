@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AllInOneMC – Update-Vorschau</title>
+<style>
+:root{--cyan:#24dcff;--violet:#c15cff;--bg:#050b1b}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;padding:28px 16px;color:#fff;font-family:Arial,Helvetica,sans-serif;background:radial-gradient(ellipse at 50% 0%,#263d78 0,#101a3c 35%,#050b1b 78%);display:flex;justify-content:center}
+.poster{width:min(100%,900px);padding:26px;border:1px solid #3475b9;border-radius:26px;overflow:hidden;position:relative;background:linear-gradient(160deg,rgba(13,31,67,.96),rgba(4,9,24,.98));box-shadow:0 0 45px #0788ca44,inset 0 0 50px #122c5944}
+.poster:before{content:"";position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(#9ceaff 1px,transparent 1px);background-size:35px 35px;opacity:.18}
+.topline{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;position:relative}
+.slogan{font-style:italic;font-weight:800;font-size:clamp(16px,3vw,25px);color:#e8f7ff;line-height:1.2}.slogan span{color:var(--cyan)}
+.ai{border:1px solid #58eaff;border-radius:14px;padding:8px 12px;background:#082c4c;box-shadow:0 0 18px #00d9ff66;text-align:center;font-size:12px;font-weight:900;letter-spacing:1px;white-space:nowrap}.ai .bot{font-size:30px;display:block;line-height:1.1}
+.brand{text-align:center;margin:14px 0 22px;position:relative}.crown{font-size:36px;color:#41eaff;text-shadow:0 0 20px #00cfff}
+h1{margin:0;font-size:clamp(38px,8vw,78px);font-weight:1000;letter-spacing:-3px;line-height:.98;color:#f7fbff;text-shadow:3px 4px 0 #152c52,0 0 24px #21cfff88}h1 span{color:#27dfff}
+.subtitle{display:inline-block;margin-top:12px;padding:8px 24px;border:2px solid #30dfff;border-radius:12px;font-size:clamp(19px,4vw,34px);font-weight:1000;letter-spacing:2px;background:#071a36;box-shadow:0 0 20px #08baff55}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;position:relative}
+.tile{min-height:150px;padding:17px;border-radius:17px;border:2px solid var(--accent);background:linear-gradient(135deg,color-mix(in srgb,var(--accent) 18%,#09142b),#080f23 70%);box-shadow:0 0 16px color-mix(in srgb,var(--accent) 32%,transparent),inset 0 0 18px #ffffff08;display:flex;align-items:center;gap:15px}
+.tile .emoji{font-size:clamp(34px,6vw,58px);filter:drop-shadow(0 0 9px var(--accent));flex:0 0 auto}.tile h2{margin:0 0 7px;color:var(--accent);font-size:clamp(17px,3vw,25px);line-height:1.05}.tile p{margin:0;color:#f1f5ff;font-size:clamp(13px,2vw,16px);line-height:1.35;font-weight:600}
+.pink{--accent:#f06bff}.red{--accent:#ff555f}.gold{--accent:#ffc64a}.blue{--accent:#35dfff}.green{--accent:#69f58a}.purple{--accent:#c78aff}.orange{--accent:#ffad4d}
+.release{position:relative;text-align:center;margin:24px 0 8px;padding:16px 8px;border-top:2px solid #2ddcff;border-bottom:2px solid #b45cff;background:linear-gradient(90deg,transparent,#14295a,transparent);font-size:clamp(25px,5vw,47px);font-weight:1000;color:#eafaff;text-shadow:0 0 18px #14cfff;letter-spacing:1px}
+.footer{text-align:center;color:#cbd9f1;font-weight:800;letter-spacing:1.5px;font-size:clamp(11px,2vw,15px)}
+@media(max-width:560px){body{padding:10px}.poster{padding:16px;border-radius:16px}.grid{grid-template-columns:1fr}.tile{min-height:112px}.brand{margin-bottom:16px}.tile{padding:13px}}
+</style>
+</head>
+<body><main class="poster">
+<div class="topline"><div class="slogan">Mehr Features.<br>Mehr <span>Spaß.</span></div><div class="ai"><span class="bot">🤖</span>KI GENERATED IMAGE</div></div>
+<header class="brand"><div class="crown">♛</div><h1>ALLINONE<span>MC</span></h1><div class="subtitle">UPDATE-VORSCHAU</div></header>
+<section class="grid" aria-label="Spieler-Features">
+<article class="tile pink"><div class="emoji">🧸</div><div><h2>Don't let the Babys die</h2><p>Schütze die Babys und halte sie am Leben!</p></div></article>
+<article class="tile red"><div class="emoji">❤️</div><div><h2>Lifesteal</h2><p>Stehle Herzen und werde stärker!</p></div></article>
+<article class="tile gold"><div class="emoji">⚔️</div><div><h2>Custom Items</h2><p>Entdecke einzigartige 3D-Items und Resource Packs.</p></div></article>
+<article class="tile blue"><div class="emoji">💬</div><div><h2>Chat-Kanäle</h2><p>Allgemein, Rang, Clan, Staff und private Kanäle.</p></div></article>
+<article class="tile green"><div class="emoji">🧑‍🤝‍🧑</div><div><h2>Freundesystem</h2><p>Sieh deine Online-Freunde und bleib in Verbindung!</p></div></article>
+<article class="tile purple"><div class="emoji">🏰</div><div><h2>Clans & Aufträge</h2><p>Gründe einen Clan und erledige spannende Aufträge.</p></div></article>
+<article class="tile orange"><div class="emoji">📋</div><div><h2>Neue Reports</h2><p>Melde Spieler und erstelle Reports mit neuen Möglichkeiten.</p></div></article>
+</section><div class="release">RELEASE NACH DEN FERIEN</div><div class="footer">SEI BEREIT FÜR DAS NÄCHSTE GROSSE UPDATE!</div>
+</main></body></html>
