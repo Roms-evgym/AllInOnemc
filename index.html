@@ -23,6 +23,12 @@ h1{margin:0;font-size:clamp(38px,8vw,78px);font-weight:1000;letter-spacing:-3px;
 .release{position:relative;text-align:center;margin:24px 0 8px;padding:16px 8px;border-top:2px solid #2ddcff;border-bottom:2px solid #b45cff;background:linear-gradient(90deg,transparent,#14295a,transparent);font-size:clamp(25px,5vw,47px);font-weight:1000;color:#eafaff;text-shadow:0 0 18px #14cfff;letter-spacing:1px}
 .footer{text-align:center;color:#cbd9f1;font-weight:800;letter-spacing:1.5px;font-size:clamp(11px,2vw,15px)}
 @media(max-width:560px){body{padding:10px}.poster{padding:16px;border-radius:16px}.grid{grid-template-columns:1fr}.tile{min-height:112px}.brand{margin-bottom:16px}.tile{padding:13px}}
+
+.tabs{position:relative;margin:22px 0 0;display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
+.tab-button{cursor:pointer;border:1px solid #35dfff;background:#081a35;color:#eafaff;border-radius:10px;padding:11px 16px;font-weight:900;font-size:14px}
+.tab-button[aria-selected="true"]{background:#123d60;box-shadow:0 0 16px #13cfff66;color:#fff}
+.tab-panel{position:relative;margin-top:12px;padding:20px;border:1px solid #3475b9;border-radius:16px;background:#071329eF;color:#edf6ff;line-height:1.55}
+.tab-panel h2{color:#35dfff;margin:0 0 12px}.tab-panel h3{color:#c78aff;margin:18px 0 6px}.tab-panel ul,.tab-panel ol{padding-left:22px;margin:6px 0}.tab-panel li{margin:4px 0}.tab-panel[hidden]{display:none}
 </style>
 </head>
 <body><main class="poster">
@@ -36,5 +42,47 @@ h1{margin:0;font-size:clamp(38px,8vw,78px);font-weight:1000;letter-spacing:-3px;
 <article class="tile green"><div class="emoji">🧑‍🤝‍🧑</div><div><h2>Freundesystem</h2><p>Sieh deine Online-Freunde und bleib in Verbindung!</p></div></article>
 <article class="tile purple"><div class="emoji">🏰</div><div><h2>Clans & Aufträge</h2><p>Gründe einen Clan und erledige spannende Aufträge.</p></div></article>
 <article class="tile orange"><div class="emoji">📋</div><div><h2>Neue Reports</h2><p>Melde Spieler und erstelle Reports mit neuen Möglichkeiten.</p></div></article>
-</section><div class="release">RELEASE NACH DEN FERIEN</div><div class="footer">SEI BEREIT FÜR DAS NÄCHSTE GROSSE UPDATE!</div>
-</main></body></html>
+</section>
+<nav class="tabs" aria-label="Weitere Informationen">
+<button class="tab-button" id="rules-tab" role="tab" aria-controls="rules-panel" aria-selected="true">Rules & Nutzungsbedingungen</button>
+</nav>
+<section class="tab-panel" id="rules-panel" role="tabpanel" aria-labelledby="rules-tab">
+<h2>Rules & Nutzungsbedingungen</h2>
+<p>Mit dem erstmaligen Beitritt zum Server akzeptierst du die geltenden Nutzungsbedingungen. Wenn dir eine Änderung nicht gefällt, musst du nicht weiterspielen und kannst den Server verlassen.</p>
+<h3>Allgemeine Regeln</h3>
+<ul>
+<li>Respektvoller Umgang im Chat und Voice-Chat. Unhöfliches Verhalten und Beleidigungen sind verboten.</li>
+<li>Spam ist auf dem Server und in der WhatsApp-Community verboten. Nachrichten mit weniger als 20 Sekunden Abstand gelten als Spam; Ausnahmen gelten in der dafür vorgesehenen Spamming-Gruppe.</li>
+<li>Werbung ist nur mit Zustimmung eines Admins oder höher erlaubt.</li>
+<li>Jegliche Absicht, den Server absichtlich zu laggen, seine Performance zu beeinträchtigen oder gezielt Überlastungen auszulösen, ist verboten.</li>
+<li>Jegliche Art von Flooding ist verboten. Das Zählen mit Ingame-Features ist davon ausgenommen.</li>
+<li>TNT-Duping ist verboten.</li>
+</ul>
+<h3>Cheating & unerlaubte Modifikationen</h3>
+<ul>
+<li>X-Ray, Freecam, Hackclients und Modifikationen, die Vorteile wie ESP oder Fliegen ermöglichen, sind verboten.</li>
+<li>Verstöße gegen diese Cheat-Regeln können mit einem Bann bestraft werden.</li>
+</ul>
+<h3>Ränge & Verantwortung</h3>
+<p>Rangordnung: Owner, Admin, Manager, Moderator, Supporter, Creator sowie Spieler (Premium und Normal). <strong>Alle</strong> müssen sich an die Regeln halten – auch die höchsten Ränge.</p>
+<ul>
+<li>Admins prüfen regelmäßig das Atlas-System, bearbeiten Entbannungsanträge und spielen mindestens einmal im Monat.</li>
+<li>Moderatoren prüfen regelmäßig Atlas, treten mit Spielern in Kontakt und können Spieler bannen.</li>
+<li>Supporter helfen Spielern, prüfen Hinweise auf X-Ray und können entsprechende Verstöße melden.</li>
+<li>Creator veröffentlichen mindestens einmal im Monat Werbung. Die Server-Domain muss mindestens 10 Sekunden im Content eingeblendet und in der Beschreibung angegeben werden.</li>
+</ul>
+<h3>Bans</h3>
+<ul>
+<li>Bans dürfen nur erfolgen, wenn die betroffene Person gegen eine Regel verstoßen hat. Unberechtigte Bans können Konsequenzen für das verantwortliche Staff-Mitglied haben.</li>
+<li>Bei einem Permaban kann ein Entbannungsantrag bei einem zuständigen Staff-Mitglied gestellt werden.</li>
+<li>Als Bann-Gründe nennt das Regelwerk unter anderem Spamming, Admin-Abuse und Permission-Abuse.</li>
+</ul>
+<p><strong>Hinweis:</strong> Es gilt das vollständige Regelwerk des AllInOne-Servers. Änderungen der Nutzungsbedingungen können vorgenommen werden.</p>
+</section>
+<div class="release">RELEASE NACH DEN FERIEN</div><div class="footer">SEI BEREIT FÜR DAS NÄCHSTE GROSSE UPDATE!</div>
+</main>
+<script>
+const rulesTab=document.getElementById('rules-tab');
+rulesTab.addEventListener('click',()=>{rulesTab.setAttribute('aria-selected','true');});
+</script>
+</body></html>
