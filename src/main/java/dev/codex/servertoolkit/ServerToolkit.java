@@ -513,6 +513,7 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
     EconomyManager economyManager() { return economyManager; }
     MarketManager marketManager() { return marketManager; }
     NetworkSyncManager networkSyncManager() { return networkSyncManager; }
+    ModerationManager moderationManager() { return moderationManager; }
     RedeemCodeManager redeemCodeManager() { return redeemCodeManager; }
     PopupMenuManager popupMenuManager() { return popupMenuManager; }
     PlaytimeManager playtimeManager() { return playtimeManager; }
