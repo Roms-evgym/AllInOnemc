@@ -747,7 +747,7 @@ public final class UtilityManager implements CommandExecutor, Listener {
             String shownPlayerName = target.getName();
             boolean showVanishMarker = plugin.moderationManager() != null
                     && plugin.moderationManager().isVanished(target)
-                    && plugin.moderationManager().canSeeVanish(viewer, target);
+                    && plugin.moderationManager().canSeeVanish(player, target);
             String headPrefix = (showVanishMarker ? color("&c[V] ") : "") + rankPrefix(displayRank) + " ";
             String clan = plugin.clanManager() == null ? null
                     : plugin.clanManager().clanName(target.getUniqueId());
