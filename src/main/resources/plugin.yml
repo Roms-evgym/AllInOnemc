@@ -504,12 +504,9 @@ permissions:
     description: Darf den Papierkorb verwenden.
     default: true
 
-permissions:
   servertoolkit.webadmin:
     description: Darf einen einmaligen Website-Admin-Verbindungscode erstellen.
     default: op
-
-
   servertoolkit.chat.staff:
     description: Erlaubt den Zugriff auf den Staff-Chat-Channel.
     default: op
