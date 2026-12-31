@@ -541,6 +541,11 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
     public void onJoin(PlayerJoinEvent event) {
         event.setJoinMessage(null);
         Player player = event.getPlayer();
+        String termsUrl = "https://roms-evgym.github.io/AllInOnemc";
+        player.sendMessage(net.kyori.adventure.text.Component.text(
+                "Mit dem Spielen auf diesem Server stimme ich den Nutzungsbedingungen auf ")
+                .append(net.kyori.adventure.text.Component.text(termsUrl)
+                        .clickEvent(net.kyori.adventure.text.event.ClickEvent.openUrl(termsUrl))));
         if (lobbyMode) {
             player.sendTitle(color(getConfig().getString("join-title", "")),
                     color(getConfig().getString("join-subtitle", "")), 10, 60, 20);
