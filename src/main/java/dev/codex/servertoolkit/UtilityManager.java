@@ -745,7 +745,10 @@ public final class UtilityManager implements CommandExecutor, Listener {
             // Using the nickname here means the team is not attached to the player,
             // which removes the rank prefix and clan suffix entirely.
             String shownPlayerName = target.getName();
-            String headPrefix = rankPrefix(displayRank) + " ";
+            boolean showVanishMarker = plugin.moderationManager() != null
+                    && plugin.moderationManager().isVanished(target)
+                    && plugin.moderationManager().canSeeVanish(viewer, target);
+            String headPrefix = (showVanishMarker ? color("&c[V] ") : "") + rankPrefix(displayRank) + " ";
             String clan = plugin.clanManager() == null ? null
                     : plugin.clanManager().clanName(target.getUniqueId());
             String headSuffix = clan == null || clan.isBlank() ? "" : color(" &8[&e" + clan + "&8]");
