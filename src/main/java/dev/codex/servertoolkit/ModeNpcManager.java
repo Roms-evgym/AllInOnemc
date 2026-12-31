@@ -61,19 +61,30 @@ public final class ModeNpcManager implements Listener {
             World world = Bukkit.getWorld(worldName);
             if (world == null) continue;
             try {
-                UUID uuid = UUID.fromString(id);
-                Entity entity = Bukkit.getEntity(uuid);
-                if (entity instanceof Villager villager) configure(villager, id);
-        else if (entity != null && "PLAYER".equalsIgnoreCase(data.getString("npcs." + id + ".type", ""))) configurePlayerEntity(entity, id);
-                else {
-                    Location location = new Location(world,
-                            data.getDouble("npcs." + id + ".x"),
-                            data.getDouble("npcs." + id + ".y"),
-                            data.getDouble("npcs." + id + ".z"));
-                    Villager villager = (Villager) world.spawnEntity(location, EntityType.VILLAGER);
-                    configure(villager, id);
+                Location location = new Location(world,
+                        data.getDouble("npcs." + id + ".x"),
+                        data.getDouble("npcs." + id + ".y"),
+                        data.getDouble("npcs." + id + ".z"));
+                if ("PLAYER".equalsIgnoreCase(data.getString("npcs." + id + ".type", ""))) {
+                    int citizensId = data.getInt("npcs." + id + ".citizens-id", -1);
+                    if (citizensId < 0 || !CitizensNpcBridge.available()) continue;
+                    Object citizensNpc = CitizensNpcBridge.byId(citizensId);
+                    if (citizensNpc == null) continue;
+                    CitizensNpcBridge.spawn(citizensNpc, location);
+                    Entity entity = CitizensNpcBridge.entity(citizensNpc);
+                    if (entity != null) configurePlayerEntity(entity, id);
+                    CitizensNpcBridge.setName(citizensNpc, color(data.getString("npcs." + id + ".name", "NPC")));
+                    CitizensNpcBridge.setSkin(citizensNpc, data.getString("npcs." + id + ".skin-name", ""));
+                } else {
+                    UUID entityId = UUID.fromString(data.getString("npcs." + id + ".entity", ""));
+                    Entity entity = Bukkit.getEntity(entityId);
+                    if (entity instanceof Villager villager) configure(villager, id);
+                    else {
+                        Villager villager = (Villager) world.spawnEntity(location, EntityType.VILLAGER);
+                        configure(villager, id);
+                    }
                 }
-            } catch (IllegalArgumentException ignored) { }
+            } catch (ReflectiveOperationException | IllegalArgumentException ignored) { }
         }
     }
 
@@ -306,10 +317,14 @@ public final class ModeNpcManager implements Listener {
                     } catch (NumberFormatException ignored) { }
                 }
                 case "delete" -> {
-                    try {
-                        Entity entity = Bukkit.getEntity(UUID.fromString(npc.getString("entity", "")));
-                        if (entity != null) entity.remove();
-                    } catch (IllegalArgumentException ignored) { }
+                    if ("PLAYER".equalsIgnoreCase(npc.getString("type", ""))) {
+                        CitizensNpcBridge.destroy(npc.getInt("citizens-id", -1));
+                    } else {
+                        try {
+                            Entity entity = Bukkit.getEntity(UUID.fromString(npc.getString("entity", "")));
+                            if (entity != null) entity.remove();
+                        } catch (IllegalArgumentException ignored) { }
+                    }
                     data.set("npcs." + id, null); save(); player.closeInventory();
                     player.sendMessage(color("&aNPC gelöscht."));
                 }
