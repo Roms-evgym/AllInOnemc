@@ -265,8 +265,48 @@ public final class ModeNpcManager implements Listener {
     @EventHandler public void onMenuClick(org.bukkit.event.inventory.InventoryClickEvent event) {
         if (!(event.getWhoClicked() instanceof Player player)) return;
         String title = event.getView().getTitle();
+        boolean editor = title.startsWith(ChatColor.DARK_AQUA + "NPC-Editor:")
+                || title.startsWith(ChatColor.DARK_AQUA + "NPC-Aktionen:");
+        if (editor) {
+            event.setCancelled(true);
+            ItemStack stack = event.getCurrentItem();
+            if (stack == null || !stack.hasItemMeta()) return;
+            String action = stack.getItemMeta().getPersistentDataContainer().get(editorKey, PersistentDataType.STRING);
+            if (action == null) return;
+            String[] bits = action.split(":", 3);
+            String op = bits[0];
+            String id = bits.length > 1 ? bits[1] : "";
+            if (op.equals("back")) { openEditor(player, id); return; }
+            ConfigurationSection npc = data.getConfigurationSection("npcs." + id);
+            if (npc == null) { player.closeInventory(); return; }
+            String required = npc.getString("edit-permission", "servertoolkit.npc.manage");
+            if (!player.hasPermission(required)) { player.sendMessage(color("&cDir fehlt: " + required)); return; }
+            switch (op) {
+                case "name" -> prompt(player, id, "name", "&eGib den neuen NPC-Namen ein:");
+                case "permission" -> prompt(player, id, "permission", "&eGib die Editor-Permission ein:");
+                case "skin" -> { cycleAppearance(id); openEditor(player, id); }
+                case "actions" -> openActionsEditor(player, id);
+                case "addaction" -> prompt(player, id, "action", "&eAktion eingeben: Titel|Befehl|Permission (Permission optional, - für alle):");
+                case "removeaction" -> {
+                    if (bits.length == 3) try {
+                        int index = Integer.parseInt(bits[2]);
+                        List<String> actions = npc.getStringList("actions");
+                        if (index >= 0 && index < actions.size()) actions.remove(index);
+                        npc.set("actions", actions); save(); openActionsEditor(player, id);
+                    } catch (NumberFormatException ignored) { }
+                }
+                case "delete" -> {
+                    try {
+                        Entity entity = Bukkit.getEntity(UUID.fromString(npc.getString("entity", "")));
+                        if (entity != null) entity.remove();
+                    } catch (IllegalArgumentException ignored) { }
+                    data.set("npcs." + id, null); save(); player.closeInventory();
+                    player.sendMessage(color("&aNPC gelöscht."));
+                }
+            }
+            return;
+        }
         if (!title.startsWith(ChatColor.DARK_AQUA.toString())) return;
-        if (title.startsWith(ChatColor.DARK_AQUA + "NPC bearbeiten:")) { event.setCancelled(true); return; }
         ItemStack stack = event.getCurrentItem();
         if (stack == null || !stack.hasItemMeta()) return;
         String command = stack.getItemMeta().getPersistentDataContainer().get(new NamespacedKey(plugin, "mode_npc_action"), PersistentDataType.STRING);
@@ -279,6 +319,39 @@ public final class ModeNpcManager implements Listener {
         }
         player.closeInventory();
         if (!command.isBlank()) player.performCommand(command.startsWith("/") ? command.substring(1) : command);
+    }
+
+    @EventHandler public void onNpcEditorChat(AsyncPlayerChatEvent event) {
+        PendingInput pending = pendingInputs.remove(event.getPlayer().getUniqueId());
+        if (pending == null) return;
+        event.setCancelled(true);
+        String input = event.getMessage().trim();
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            Player player = Bukkit.getPlayer(event.getPlayer().getUniqueId());
+            if (player == null || !player.isOnline()) return;
+            if (input.equalsIgnoreCase("abbrechen")) { player.sendMessage(color("&7Abgebrochen.")); return; }
+            ConfigurationSection npc = data.getConfigurationSection("npcs." + pending.npcId());
+            if (npc == null) return;
+            switch (pending.field()) {
+                case "name" -> { npc.set("name", input); refreshNpc(pending.npcId()); save(); player.sendMessage(color("&aName gespeichert.")); }
+                case "permission" -> { npc.set("edit-permission", input); save(); player.sendMessage(color("&aEditor-Recht gespeichert.")); }
+                case "action" -> {
+                    String[] parts = input.split("\\|", 3);
+                    if (parts.length < 2 || parts[0].isBlank() || parts[1].isBlank()) {
+                        player.sendMessage(color("&cFormat: Titel|Befehl|Permission")); openActionsEditor(player, pending.npcId()); return;
+                    }
+                    List<String> actions = npc.getStringList("actions");
+                    actions.add(parts[0].trim() + "|" + parts[1].trim() + "|" +
+                            (parts.length < 3 || parts[2].trim().equals("-") ? "" : parts[2].trim()));
+                    npc.set("actions", actions); save(); player.sendMessage(color("&aAktion hinzugefügt."));
+                }
+            }
+            openEditor(player, pending.npcId());
+        });
+    }
+
+    @EventHandler public void onNpcEditorQuit(PlayerQuitEvent event) {
+        pendingInputs.remove(event.getPlayer().getUniqueId());
     }
 
     private void refreshNpc(String id) {
@@ -296,7 +369,10 @@ public final class ModeNpcManager implements Listener {
         villager.setSilent(true);
         villager.setPersistent(true);
         villager.setRemoveWhenFarAway(false);
-        villager.setProfession(Villager.Profession.NONE);
+        try { villager.setVillagerType(Villager.Type.valueOf(data.getString("npcs." + id + ".villager-type", "PLAINS"))); }
+        catch (IllegalArgumentException ignored) { villager.setVillagerType(Villager.Type.PLAINS); }
+        try { villager.setProfession(Villager.Profession.valueOf(data.getString("npcs." + id + ".profession", "NONE"))); }
+        catch (IllegalArgumentException ignored) { villager.setProfession(Villager.Profession.NONE); }
         villager.setCustomNameVisible(true);
         villager.getPersistentDataContainer().set(npcKey, PersistentDataType.STRING, id);
         villager.setCustomName(color(data.getString("npcs." + id + ".name", "Modus")));
