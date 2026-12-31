@@ -10,6 +10,7 @@ import io.papermc.paper.registry.data.dialog.body.DialogBody;
 import java.util.function.Consumer;
 import net.kyori.adventure.text.event.ClickCallback;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.key.Key;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -99,8 +100,8 @@ public final class PopupMenuManager {
                     }, ClickCallback.Options.builder().uses(1).build())));
         }
         Dialog dialog = Dialog.create(builder -> builder.empty()
-                .base(DialogBase.builder(Component.text(title))
-                        .body(List.of(DialogBody.plainMessage(Component.text("✦ A L L I N O N E M C ✦", net.kyori.adventure.text.format.NamedTextColor.GOLD)),
+                .base(DialogBase.builder(Component.text("\uE000").font(Key.key("allinonemc", "logo")).append(Component.text("  " + title)))
+                        .body(List.of(DialogBody.plainMessage(Component.text(description)),
                                 DialogBody.plainMessage(Component.text(description))))
                         .build())
                 .type(DialogType.multiAction(actions, null, 2)));
@@ -127,7 +128,7 @@ public final class PopupMenuManager {
                 }, ClickCallback.Options.builder().uses(1).build()));
         ActionButton cancel = ActionButton.create(Component.text("Abbrechen"), Component.text("Dialog schließen"), 180, null);
         Dialog dialog = Dialog.create(builder -> builder.empty()
-                .base(DialogBase.builder(Component.text(title))
+                .base(DialogBase.builder(Component.text("\uE000").font(Key.key("allinonemc", "logo")).append(Component.text("  " + title)))
                         .body(List.of(DialogBody.plainMessage(Component.text(description))))
                         .inputs(List.of(DialogInput.text("value", Component.text(label)).width(300).maxLength(maxLength).labelVisible(true).build()))
                         .build())
@@ -150,7 +151,7 @@ public final class PopupMenuManager {
     private void openBedrockMenu(FloodgateApi api, Player player) {
         SimpleForm form = SimpleForm.builder()
                 .title("§l§6AllInOneMC")
-                .content("§7Wähle einen Bereich aus.")
+                .content("§6§l✦ A L L I N O N E M C ✦\n§7Wähle einen Bereich aus.")
                 .button("§aSpawn")
                 .button("§bZufalls-Teleport")
                 .button("§6Shop")
@@ -186,8 +187,8 @@ public final class PopupMenuManager {
         addJavaButton(actions, "Voice-Chat", "voice");
 
         Dialog dialog = Dialog.create(builder -> builder.empty()
-                .base(DialogBase.builder(Component.text("✦ AllInOneMC ✦"))
-                        .body(List.of(DialogBody.plainMessage(Component.text("A L L I N O N E M C", net.kyori.adventure.text.format.NamedTextColor.GOLD)),
+                .base(DialogBase.builder(Component.text("\uE000").font(Key.key("allinonemc", "logo")))
+                        .body(List.of(DialogBody.plainMessage(Component.text("Wähle einen Bereich aus.")),
                                 DialogBody.plainMessage(Component.text("Wähle einen Bereich aus."))))
                         .build())
                 .type(DialogType.multiAction(actions, null, 2)));
