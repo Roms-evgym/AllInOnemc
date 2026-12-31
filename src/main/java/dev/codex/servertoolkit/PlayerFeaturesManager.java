@@ -16,6 +16,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
+import org.bukkit.event.player.PlayerCommandPreprocessEvent;
 import org.bukkit.event.player.AsyncPlayerChatEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
@@ -216,8 +217,10 @@ public final class PlayerFeaturesManager implements CommandExecutor, Listener {
                 && !player.isOp() && !player.hasPermission("servertoolkit.admin")
                 && !player.hasPermission("servertoolkit.combat.bypass")
                 && (root.equals("shop") || root.equals("rtp") || root.equals("tpa") || root.equals("tpahere")
-                    || root.equals("tpaccept") || root.equals("tpdeny"))) {
-            player.sendMessage(color("&cShop- und Teleport-Aktionen sind während eines Kampfes gesperrt."));
+                    || root.equals("tpaccept") || root.equals("tpdeny") || root.equals("ah")
+                    || root.equals("order") || root.equals("orders") || root.equals("home")
+                    || root.equals("homes") || root.equals("sethome") || root.equals("delhome"))) {
+            player.sendMessage(color("&cDiese Aktion ist während eines Kampfes gesperrt."));
             return true;
         }
         switch (root) {
@@ -763,6 +766,24 @@ public final class PlayerFeaturesManager implements CommandExecutor, Listener {
         if (action.equals("close")) { player.closeInventory(); return; }
         if (action.startsWith("buy:")) buy(player, action.substring(4));
         if (action.startsWith("rtp:")) randomTeleport(player, action.substring(4));
+    }
+
+    @EventHandler
+    public void onCombatRestrictedCommand(PlayerCommandPreprocessEvent event) {
+        Player player = event.getPlayer();
+        if (plugin.combatStatsManager() == null || !plugin.combatStatsManager().isInCombat(player)
+                || player.isOp() || player.hasPermission("servertoolkit.admin")
+                || player.hasPermission("servertoolkit.combat.bypass")) return;
+        String raw = event.getMessage();
+        if (raw == null || !raw.startsWith("/")) return;
+        String root = raw.substring(1).split("\\s+", 2)[0].toLowerCase(Locale.ROOT);
+        int namespace = root.indexOf(':');
+        if (namespace >= 0) root = root.substring(namespace + 1);
+        Set<String> blocked = Set.of("tpa", "tpahere", "tpaccept", "tpdeny",
+                "ah", "order", "orders", "home", "homes", "sethome", "delhome");
+        if (!blocked.contains(root)) return;
+        event.setCancelled(true);
+        player.sendMessage(color("&c/" + root + " ist während eines Kampfes gesperrt."));
     }
 
     @EventHandler
