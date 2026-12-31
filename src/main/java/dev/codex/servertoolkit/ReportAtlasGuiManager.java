@@ -105,13 +105,14 @@ final class ReportAtlasGuiManager implements Listener {
         var presets = plugin.getConfig().getConfigurationSection("report-presets");
         if (presets != null) {
             for (String id : presets.getKeys(false)) {
-                String template = presets.getString(id, "");
-                options.add(new PopupMenuManager.MenuOption(id, template,
-                        () -> askForExtraText(reporter, target, template)));
+                String template = presets.getString(id + ".text", presets.getString(id, ""));
+                String type = presets.getString(id + ".type", "replay");
+                options.add(new PopupMenuManager.MenuOption(id + " §8[" + type.toUpperCase(Locale.ROOT) + "]", template,
+                        () -> askForExtraText(reporter, target, template, type)));
             }
         }
         options.add(new PopupMenuManager.MenuOption("Ohne Preset",
-                "Nur eigenen Text eingeben", () -> askForExtraText(reporter, target, "")));
+                "Nur eigenen Text eingeben", () -> askForExtraText(reporter, target, "", "replay")));
         if (reporter.hasPermission("atlas.report.manage")) {
             options.add(new PopupMenuManager.MenuOption("Presets verwalten",
                     "Vorlagen erstellen oder löschen", () -> openPresetManager(reporter)));
@@ -120,7 +121,7 @@ final class ReportAtlasGuiManager implements Listener {
                 "Wähle eine Vorlage. Danach kannst du eigenen Text ergänzen.", options);
     }
 
-    private void askForExtraText(Player reporter, Player target, String template) {
+    private void askForExtraText(Player reporter, Player target, String template, String type) {
         if (!target.isOnline()) {
             reporter.sendMessage("§cDer Spieler ist nicht mehr online.");
             return;
@@ -129,7 +130,7 @@ final class ReportAtlasGuiManager implements Listener {
         boolean shown = plugin.popupMenuManager().showInputDialog(reporter, "Report – Details",
                 "Preset: " + (template.isBlank() ? "Keines" : template)
                         + "\nFüge zusätzliche Informationen zum Vorfall hinzu.",
-                "Zusätzlicher Text", 180, input -> submitReport(reporter, target, template, input));
+                "Zusätzlicher Text", 180, input -> submitReport(reporter, target, template, type, input));
         if (!shown) {
             pending.put(reporter.getUniqueId(), "report:" + template);
             reporter.closeInventory();
@@ -138,7 +139,7 @@ final class ReportAtlasGuiManager implements Listener {
         }
     }
 
-    private void submitReport(Player reporter, Player target, String template, String extra) {
+    private void submitReport(Player reporter, Player target, String template, String type, String extra) {
         if (!target.isOnline()) {
             reporter.sendMessage("§cDer Spieler ist nicht mehr online.");
             return;
@@ -147,7 +148,7 @@ final class ReportAtlasGuiManager implements Listener {
         String reason = template == null || template.isBlank() ? text
                 : text.isBlank() ? template : template + " | " + text;
         if (reason.isBlank()) reason = "Kein Grund angegeben";
-        replayManager.handleReport(reporter, new String[]{target.getName(), reason});
+        replayManager.handleReport(reporter, new String[]{target.getName(), reason, type});
         targets.remove(reporter.getUniqueId());
     }
 
@@ -160,8 +161,9 @@ final class ReportAtlasGuiManager implements Listener {
         var presets = plugin.getConfig().getConfigurationSection("report-presets");
         if (presets != null) {
             for (String id : presets.getKeys(false)) {
-                String template = presets.getString(id, "");
-                options.add(new PopupMenuManager.MenuOption("Löschen: " + id, template, () -> {
+                String template = presets.getString(id + ".text", presets.getString(id, ""));
+                String type = presets.getString(id + ".type", "replay");
+                options.add(new PopupMenuManager.MenuOption("Löschen: " + id, type.toUpperCase(Locale.ROOT) + " – " + template, () -> {
                     plugin.getConfig().set("report-presets." + id, null);
                     plugin.saveConfig();
                     player.sendMessage("§aReport-Preset §e" + id + " §awurde gelöscht.");
@@ -186,7 +188,7 @@ final class ReportAtlasGuiManager implements Listener {
                         player.sendMessage("§cUngültige Preset-ID.");
                         return;
                     }
-                    askPresetText(player, id);
+                    askPresetType(player, id);
                 });
         if (!shown) {
             pending.put(player.getUniqueId(), "preset-id");
@@ -195,10 +197,18 @@ final class ReportAtlasGuiManager implements Listener {
         }
     }
 
-    private void askPresetText(Player player, String id) {
+    private void askPresetType(Player player, String id) {
+        List<PopupMenuManager.MenuOption> options = List.of(
+                new PopupMenuManager.MenuOption("TP", "Admin wird unsichtbar zum Spieler teleportiert", () -> askPresetText(player, id, "tp")),
+                new PopupMenuManager.MenuOption("Replay", "Aufgezeichnete Szene wiedergeben", () -> askPresetText(player, id, "replay"))
+        );
+        plugin.popupMenuManager().showMenu(player, "Atlas-Preset-Typ", "Wähle die Prüfungsart dieses Presets.", options);
+    }
+
+    private void askPresetText(Player player, String id, String type) {
         boolean shown = plugin.popupMenuManager().showInputDialog(player, "Preset-Text",
                 "Dieser Text wird bei Reports mit diesem Preset vorausgefüllt.",
-                "Vorlagen-Text", 140, input -> savePreset(player, id, input));
+                "Vorlagen-Text", 140, input -> savePreset(player, id, type, input));
         if (!shown) {
             pending.put(player.getUniqueId(), "preset-text:" + id);
             player.closeInventory();
@@ -206,13 +216,14 @@ final class ReportAtlasGuiManager implements Listener {
         }
     }
 
-    private void savePreset(Player player, String id, String input) {
+    private void savePreset(Player player, String id, String type, String input) {
         String text = input == null ? "" : input.trim();
         if (text.isBlank() || text.length() > 140) {
             player.sendMessage("§cDer Vorlagen-Text muss 1–140 Zeichen lang sein.");
             return;
         }
-        plugin.getConfig().set("report-presets." + id, text);
+        plugin.getConfig().set("report-presets." + id + ".text", text);
+        plugin.getConfig().set("report-presets." + id + ".type", type);
         plugin.saveConfig();
         player.sendMessage("§aReport-Preset §e" + id + " §awurde gespeichert.");
         openPresetManager(player);
@@ -237,7 +248,7 @@ final class ReportAtlasGuiManager implements Listener {
                 }
                 askPresetText(player, id);
             } else if (action.startsWith("preset-text:")) {
-                savePreset(player, action.substring("preset-text:".length()), input);
+                savePreset(player, action.substring("preset-text:".length()), "replay", input);
             } else if (action.startsWith("report:")) {
                 UUID targetId = targets.get(player.getUniqueId());
                 Player target = targetId == null ? null : Bukkit.getPlayer(targetId);
@@ -245,7 +256,7 @@ final class ReportAtlasGuiManager implements Listener {
                     player.sendMessage("§cDer Spieler ist nicht mehr online.");
                     return;
                 }
-                submitReport(player, target, action.substring("report:".length()), input);
+                submitReport(player, target, action.substring("report:".length()), "replay", input);
             }
         });
     }
