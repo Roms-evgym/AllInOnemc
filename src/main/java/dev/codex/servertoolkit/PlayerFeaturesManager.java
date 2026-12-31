@@ -86,8 +86,123 @@ public final class PlayerFeaturesManager implements CommandExecutor, Listener {
         plugin.getConfig().addDefault("sell-prices.POTATO", 0.25);
         plugin.getConfig().addDefault("sell-prices.SUGAR_CANE", 0.2);
         plugin.getConfig().options().copyDefaults(true);
+        populateAllSellPrices("sell-prices");
+        populateAllSellPrices("lifesteal.sell-prices");
         plugin.saveConfig();
         plugin.getServer().getPluginManager().registerEvents(this, plugin);
+    }
+
+
+    /**
+     * Gives every item material supported by the running Paper version an explicit
+     * per-item sell price. Existing administrator-defined values are never overwritten.
+     * Newly introduced Minecraft items are automatically added on the next startup.
+     */
+    private void populateAllSellPrices(String path) {
+        plugin.getConfig().addDefault(path + ".default", 0.25);
+        plugin.getConfig().addDefault(path + ".custom-multiplier", 5.0);
+        ConfigurationSection section = plugin.getConfig().getConfigurationSection(path);
+        for (Material material : Material.values()) {
+            if (!material.isItem() || material.isAir()) continue;
+            String key = path + "." + material.name();
+            if (plugin.getConfig().contains(key)) continue;
+            plugin.getConfig().set(key, defaultSellPrice(material));
+        }
+    }
+
+    private double defaultSellPrice(Material material) {
+        String id = material.name();
+        if (id.equals("DIAMOND")) return 50.0;
+        if (id.equals("EMERALD")) return 20.0;
+        if (id.equals("NETHERITE_INGOT")) return 500.0;
+        if (id.equals("NETHERITE_SCRAP")) return 125.0;
+        if (id.equals("ANCIENT_DEBRIS")) return 100.0;
+        if (id.equals("TOTEM_OF_UNDYING")) return 250.0;
+        if (id.equals("ELYTRA")) return 1000.0;
+        if (id.equals("TRIDENT")) return 180.0;
+        if (id.equals("MACE")) return 300.0;
+        if (id.equals("HEART_OF_THE_SEA")) return 100.0;
+        if (id.equals("NETHER_STAR")) return 500.0;
+        if (id.equals("ENCHANTED_GOLDEN_APPLE")) return 300.0;
+        if (id.equals("GOLDEN_APPLE")) return 30.0;
+        if (id.equals("SHULKER_SHELL")) return 35.0;
+        if (id.equals("DRAGON_BREATH")) return 20.0;
+        if (id.equals("WITHER_SKELETON_SKULL")) return 75.0;
+        if (id.equals("BLAZE_ROD")) return 4.0;
+        if (id.equals("ENDER_PEARL")) return 5.0;
+        if (id.equals("ENDER_EYE")) return 8.0;
+        if (id.equals("SLIME_BALL")) return 2.0;
+        if (id.equals("GUNPOWDER")) return 1.5;
+        if (id.equals("STRING")) return 0.5;
+        if (id.equals("BONE")) return 0.5;
+        if (id.equals("LEATHER")) return 1.0;
+        if (id.equals("ROTTEN_FLESH")) return 0.15;
+        if (id.equals("SPIDER_EYE")) return 0.5;
+        if (id.equals("PHANTOM_MEMBRANE")) return 3.0;
+        if (id.equals("COAL") || id.equals("CHARCOAL")) return 1.0;
+        if (id.equals("IRON_INGOT")) return 3.0;
+        if (id.equals("GOLD_INGOT")) return 5.0;
+        if (id.equals("COPPER_INGOT")) return 0.5;
+        if (id.equals("RAW_IRON")) return 2.0;
+        if (id.equals("RAW_GOLD")) return 3.0;
+        if (id.equals("RAW_COPPER")) return 0.35;
+        if (id.equals("LAPIS_LAZULI")) return 2.0;
+        if (id.equals("REDSTONE")) return 1.0;
+        if (id.equals("QUARTZ")) return 1.5;
+        if (id.equals("AMETHYST_SHARD")) return 2.0;
+        if (id.equals("WHEAT") || id.equals("CARROT") || id.equals("POTATO")) return 0.25;
+        if (id.equals("SUGAR_CANE")) return 0.2;
+        if (id.equals("NETHER_WART")) return 0.5;
+        if (id.equals("BAMBOO")) return 0.15;
+        if (id.equals("CACTUS")) return 0.2;
+        if (id.equals("PUMPKIN") || id.equals("MELON")) return 0.5;
+        if (id.endsWith("_LOG") || id.endsWith("_WOOD") || id.endsWith("_STEM") || id.endsWith("_HYPHAE")) return 0.5;
+        if (id.endsWith("_PLANKS")) return 0.3;
+        if (id.endsWith("_SAPLING") || id.endsWith("_PROPAGULE")) return 0.2;
+        if (id.endsWith("_LEAVES")) return 0.15;
+        if (id.endsWith("_SEEDS")) return 0.15;
+        if (id.endsWith("_FLOWER") || id.endsWith("_TULIP") || id.endsWith("_ORCHID")) return 0.2;
+        if (id.endsWith("_WOOL")) return 0.4;
+        if (id.endsWith("_CARPET")) return 0.2;
+        if (id.endsWith("_GLASS")) return 0.35;
+        if (id.endsWith("_CONCRETE") || id.endsWith("_TERRACOTTA")) return 0.3;
+        if (id.endsWith("_ORE")) return 2.0;
+        if (id.endsWith("_BLOCK")) {
+            if (id.startsWith("DIAMOND_")) return 450.0;
+            if (id.startsWith("EMERALD_")) return 180.0;
+            if (id.startsWith("NETHERITE_")) return 4500.0;
+            if (id.startsWith("GOLD_")) return 45.0;
+            if (id.startsWith("IRON_")) return 27.0;
+            if (id.startsWith("COPPER_")) return 4.5;
+            if (id.startsWith("COAL_")) return 9.0;
+            if (id.startsWith("LAPIS_")) return 18.0;
+            if (id.startsWith("REDSTONE_")) return 9.0;
+        }
+        if (id.startsWith("NETHERITE_") && (id.endsWith("_SWORD") || id.endsWith("_PICKAXE")
+                || id.endsWith("_AXE") || id.endsWith("_SHOVEL") || id.endsWith("_HOE")
+                || id.endsWith("_HELMET") || id.endsWith("_CHESTPLATE")
+                || id.endsWith("_LEGGINGS") || id.endsWith("_BOOTS"))) return 650.0;
+        if (id.startsWith("DIAMOND_") && (id.endsWith("_SWORD") || id.endsWith("_PICKAXE")
+                || id.endsWith("_AXE") || id.endsWith("_SHOVEL") || id.endsWith("_HOE")
+                || id.endsWith("_HELMET") || id.endsWith("_CHESTPLATE")
+                || id.endsWith("_LEGGINGS") || id.endsWith("_BOOTS"))) return 80.0;
+        if (id.startsWith("IRON_") && (id.endsWith("_SWORD") || id.endsWith("_PICKAXE")
+                || id.endsWith("_AXE") || id.endsWith("_SHOVEL") || id.endsWith("_HOE")
+                || id.endsWith("_HELMET") || id.endsWith("_CHESTPLATE")
+                || id.endsWith("_LEGGINGS") || id.endsWith("_BOOTS"))) return 12.0;
+        if (id.endsWith("_SWORD") || id.endsWith("_PICKAXE") || id.endsWith("_AXE")
+                || id.endsWith("_SHOVEL") || id.endsWith("_HOE")) return 2.0;
+        if (id.endsWith("_HELMET") || id.endsWith("_CHESTPLATE")
+                || id.endsWith("_LEGGINGS") || id.endsWith("_BOOTS")) return 3.0;
+        if (material.isBlock()) return 0.1;
+        if (id.endsWith("_STEW") || id.endsWith("_SOUP")) return 2.0;
+        if (id.endsWith("_COOKED") || id.startsWith("COOKED_")) return 1.0;
+        if (id.endsWith("_SPAWN_EGG")) return 15.0;
+        if (id.endsWith("_POTION") || id.equals("POTION") || id.equals("SPLASH_POTION")
+                || id.equals("LINGERING_POTION")) return 5.0;
+        if (id.endsWith("_BOAT") || id.endsWith("_CHEST_BOAT")) return 2.0;
+        if (id.endsWith("_MINECART")) return 5.0;
+        return 0.25;
     }
 
     @Override
