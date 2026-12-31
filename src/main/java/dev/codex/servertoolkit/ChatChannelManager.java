@@ -147,14 +147,8 @@ public final class ChatChannelManager implements Listener {
         Bukkit.getScheduler().runTask(plugin, () -> {
             if (!sender.isOnline()) return;
             String channel = current(sender);
-            if (channel.equals("general")) {
-                plugin.networkSyncManager().publishGlobalChat(sender, color("&8[&bAllgemein&8] ") + message);
-                return;
-            }
-            List<Player> recipients = recipients(sender, channel);
-            String label = channelLabel(sender, channel);
-            String formatted = color("&8[&d" + label + "&8] ") + sender.getDisplayName() + color("&8: &f") + message;
-            for (Player recipient : recipients) recipient.sendMessage(formatted);
+            String label = channel.equals("general") ? "Allgemein" : channelLabel(sender, channel);
+            plugin.networkSyncManager().publishChannelChat(sender, label, message);
         });
     }
 
