@@ -214,7 +214,6 @@ public final class PlayerFeaturesManager implements CommandExecutor, Listener {
         }
         String root = label.toLowerCase(Locale.ROOT);
         if (plugin.combatStatsManager() != null && plugin.combatStatsManager().isInCombat(player)
-                && !player.isOp() && !player.hasPermission("servertoolkit.admin")
                 && (root.equals("shop") || root.equals("rtp") || root.equals("tpa") || root.equals("tpahere")
                     || root.equals("tpaccept") || root.equals("tpdeny") || root.equals("ah")
                     || root.equals("order") || root.equals("orders") || root.equals("home")
@@ -284,8 +283,7 @@ public final class PlayerFeaturesManager implements CommandExecutor, Listener {
     private void openShop(Player player) { openShop(player, 0, "name", ""); }
 
     private void openShop(Player player, int page, String sort, String query) {
-        if (plugin.combatStatsManager() != null && plugin.combatStatsManager().isInCombat(player)
-                && !player.isOp() && !player.hasPermission("servertoolkit.admin")) {
+        if (plugin.combatStatsManager() != null && plugin.combatStatsManager().isInCombat(player)) {
             player.closeInventory(); player.sendMessage(color("&cDu kannst den Shop während eines Kampfes nicht öffnen.")); return;
         }
         ConfigurationSection items = plugin.getConfig().getConfigurationSection(shopItemsPath());
@@ -748,8 +746,7 @@ public final class PlayerFeaturesManager implements CommandExecutor, Listener {
             return;
         }
         if (holder instanceof ShopHolder shop) {
-            if (plugin.combatStatsManager() != null && plugin.combatStatsManager().isInCombat(player)
-                    && !player.isOp() && !player.hasPermission("servertoolkit.admin")) {
+            if (plugin.combatStatsManager() != null && plugin.combatStatsManager().isInCombat(player)) {
                 player.closeInventory(); player.sendMessage(color("&cShop-Aktionen sind während eines Kampfes gesperrt.")); return;
             }
             if (action.equals("shop_prev")) openShop(player, Math.max(0, shop.page - 1), shop.sort, shop.query);
@@ -769,8 +766,7 @@ public final class PlayerFeaturesManager implements CommandExecutor, Listener {
     @EventHandler
     public void onCombatRestrictedCommand(PlayerCommandPreprocessEvent event) {
         Player player = event.getPlayer();
-        if (plugin.combatStatsManager() == null || !plugin.combatStatsManager().isInCombat(player)
-                || player.isOp() || player.hasPermission("servertoolkit.admin")) return;
+        if (plugin.combatStatsManager() == null || !plugin.combatStatsManager().isInCombat(player)) return;
         String raw = event.getMessage();
         if (raw == null || !raw.startsWith("/")) return;
         String root = raw.substring(1).split("\\s+", 2)[0].toLowerCase(Locale.ROOT);
