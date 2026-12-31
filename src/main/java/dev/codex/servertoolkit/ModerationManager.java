@@ -559,6 +559,7 @@ public final class ModerationManager implements Listener {
             if (!hidden || canSee(viewer, target)) viewer.showPlayer(plugin, target);
             else viewer.hidePlayer(plugin, target);
         }
+        if (plugin.utilityManager() != null) plugin.utilityManager().refreshAllNameplates();
     }
 
     private void syncViewer(Player viewer) {
@@ -568,6 +569,7 @@ public final class ModerationManager implements Listener {
             if (!hidden || canSee(viewer, target)) viewer.showPlayer(plugin, target);
             else viewer.hidePlayer(plugin, target);
         }
+        if (plugin.utilityManager() != null) plugin.utilityManager().refreshAllNameplates();
     }
 
     public boolean isVanished(Player player) {
