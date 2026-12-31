@@ -68,10 +68,15 @@ final class ReportAtlasGuiManager implements Listener {
             return;
         }
         if (args.length > 0) {
-            replayManager.handleReport(player, args);
+            Player target = Bukkit.getPlayerExact(args[0]);
+            if (target == null || target.equals(player)) {
+                player.sendMessage("§cBitte gib einen anderen Spieler an, der online ist: /report <Spieler>");
+                return;
+            }
+            openPresetSelection(player, target);
             return;
         }
-        openReportPlayers(player);
+        openPresetSelection(player, null);
     }
 
     private void openReportPlayers(Player reporter) {
@@ -108,17 +113,45 @@ final class ReportAtlasGuiManager implements Listener {
                 String template = presets.getString(id + ".text", presets.getString(id, ""));
                 String type = presets.getString(id + ".type", "replay");
                 options.add(new PopupMenuManager.MenuOption(id + " §8[" + type.toUpperCase(Locale.ROOT) + "]", template,
-                        () -> askForExtraText(reporter, target, template, type)));
+                        () -> {
+                            if (target == null) openReportPlayersForPreset(reporter, template, type);
+                            else askForExtraText(reporter, target, template, type);
+                        }));
             }
         }
         options.add(new PopupMenuManager.MenuOption("Ohne Preset",
-                "Nur eigenen Text eingeben", () -> askForExtraText(reporter, target, "", "replay")));
+                "Nur eigenen Text eingeben", () -> {
+                    if (target == null) openReportPlayersForPreset(reporter, "", "replay");
+                    else askForExtraText(reporter, target, "", "replay");
+                }));
         if (reporter.hasPermission("atlas.report.manage")) {
             options.add(new PopupMenuManager.MenuOption("Presets verwalten",
                     "Vorlagen erstellen oder löschen", () -> openPresetManager(reporter)));
         }
         plugin.popupMenuManager().showMenu(reporter, "Report – Preset auswählen",
                 "Wähle eine Vorlage. Danach kannst du eigenen Text ergänzen.", options);
+    }
+
+    private void openReportPlayersForPreset(Player reporter, String template, String type) {
+        List<PopupMenuManager.MenuOption> options = new ArrayList<>();
+        for (Player target : Bukkit.getOnlinePlayers()) {
+            if (target.equals(reporter)) continue;
+            options.add(new PopupMenuManager.MenuOption(target.getName(),
+                    "Report mit dem ausgewählten Preset erstellen", () -> {
+                if (!target.isOnline()) {
+                    reporter.sendMessage("§cDieser Spieler ist nicht mehr online.");
+                    return;
+                }
+                targets.put(reporter.getUniqueId(), target.getUniqueId());
+                askForExtraText(reporter, target, template, type);
+            }));
+        }
+        if (options.isEmpty()) {
+            reporter.sendMessage("§7Aktuell ist kein anderer Spieler online.");
+            return;
+        }
+        plugin.popupMenuManager().showMenu(reporter, "Report – Spieler auswählen",
+                "Preset gewählt. Wähle jetzt den Spieler aus.", options);
     }
 
     private void askForExtraText(Player reporter, Player target, String template, String type) {
@@ -246,7 +279,7 @@ final class ReportAtlasGuiManager implements Listener {
                     player.sendMessage("§cUngültige Preset-ID.");
                     return;
                 }
-                askPresetText(player, id);
+                askPresetType(player, id);
             } else if (action.startsWith("preset-text:")) {
                 String[] parts = action.split(":", 3);
                 if (parts.length == 3) savePreset(player, parts[2], parts[1], input);
