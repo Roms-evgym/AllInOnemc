@@ -83,7 +83,8 @@ public final class UtilityManager implements CommandExecutor, Listener {
             if (!plugin.getConfig().contains(path + ".max-homes")) plugin.getConfig().set(path + ".max-homes", Integer.parseInt(rank[4]));
         }
         if (!plugin.getConfig().contains("scoreboard.enabled")) plugin.getConfig().set("scoreboard.enabled", true);
-        if (!plugin.getConfig().contains("scoreboard.title")) plugin.getConfig().set("scoreboard.title", "&6&lAllInOne Survival");
+        if (!plugin.getConfig().contains("scoreboard.title")) plugin.getConfig().set("scoreboard.title", "&6&l✦ AllInOneMC ✦");
+        if (!plugin.getConfig().contains("scoreboard.logo-text")) plugin.getConfig().set("scoreboard.logo-text", "&6&l✦ A L L I N O N E M C ✦");
         plugin.getConfig().addDefault("voice-menu.title", "&8Simple Voice Chat");
         plugin.getConfig().addDefault("voice-menu.accent", "&b");
         plugin.getConfig().options().copyDefaults(true);
@@ -767,10 +768,19 @@ public final class UtilityManager implements CommandExecutor, Listener {
             Objective objective = board.registerNewObjective("stinfo", "dummy", color(plugin.getConfig().getString("scoreboard.title", "&6&lAllInOne Survival")));
             objective.setDisplaySlot(DisplaySlot.SIDEBAR);
             String prefix = rankPrefix(getRankId(player));
-            String[] lines = nicked
-                    ? new String[]{"&7", "&fWelt: &a" + player.getWorld().getName(), "&1", "&6Geld: &f" + plugin.economyManager().formatted(player.getUniqueId()), "&fSpielzeit: &b" + plugin.playtimeManager().format(plugin.playtimeManager().liveSeconds(player)), "&fKopfgeld: &e" + String.format(java.util.Locale.GERMANY, "%.2f", plugin.bountyManager().bounty(player.getUniqueId())) + " Coins", "&8"}
-                    : new String[]{"&7", "&fRang: " + prefix, "&fWelt: &a" + player.getWorld().getName(), "&1", "&6Geld: &f" + plugin.economyManager().formatted(player.getUniqueId()), "&fSpielzeit: &b" + plugin.playtimeManager().format(plugin.playtimeManager().liveSeconds(player)), "&fKopfgeld: &e" + String.format(java.util.Locale.GERMANY, "%.2f", plugin.bountyManager().bounty(player.getUniqueId())) + " Coins", "&8"};
-            int score = lines.length; for (String line : lines) objective.getScore(color(line)).setScore(score--);
+            List<String> lines = new ArrayList<>();
+            lines.add(color(plugin.getConfig().getString("scoreboard.logo-text", "&6&l✦ A L L I N O N E M C ✦")));
+            lines.add(color("&8&m----------------"));
+            if (!nicked) lines.add(color("&fRang: " + prefix));
+            lines.add(color("&fWelt: &a" + player.getWorld().getName()));
+            lines.add(color("&6Geld: &f" + plugin.economyManager().formatted(player.getUniqueId())));
+            lines.add(color("&fSpielzeit: &b" + plugin.playtimeManager().format(plugin.playtimeManager().liveSeconds(player))));
+            lines.add(color("&fKopfgeld: &e" + String.format(java.util.Locale.GERMANY, "%.2f", plugin.bountyManager().bounty(player.getUniqueId())) + " Coins"));
+            if (plugin.isBabyMode() && plugin.combatStatsManager() != null) {
+                lines.add(color("&dBabyScore: &f" + plugin.combatStatsManager().babyScore(player.getUniqueId())));
+            }
+            int score = lines.size();
+            for (String line : lines) objective.getScore(line).setScore(score--);
         }
         player.setScoreboard(board);
     }
