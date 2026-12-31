@@ -766,6 +766,17 @@ public final class PlayerFeaturesManager implements CommandExecutor, Listener {
     }
 
     @EventHandler
+    public void onGlobalChat(AsyncPlayerChatEvent event) {
+        event.setCancelled(true);
+        Player sender = event.getPlayer();
+        String message = event.getMessage();
+        Bukkit.getScheduler().runTask(plugin, () -> {
+            if (sender.isOnline() && plugin.networkSyncManager() != null)
+                plugin.networkSyncManager().publishGlobalChat(sender, message);
+        });
+    }
+
+    @EventHandler
     public void onQuit(PlayerQuitEvent event) {
         UUID leaving = event.getPlayer().getUniqueId();
         incomingRequests.remove(leaving);
