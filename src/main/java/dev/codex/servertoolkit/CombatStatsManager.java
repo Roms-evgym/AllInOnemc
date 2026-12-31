@@ -239,6 +239,12 @@ public final class CombatStatsManager implements Listener {
         if (name != null && !name.isBlank()) stats.set(path + ".name", name);
         stats.set(path + ".baby-score", stats.getInt(path + ".baby-score") + delta);
         saveStats();
+        Player online = Bukkit.getPlayer(id);
+        if (online != null && plugin.utilityManager() != null) plugin.utilityManager().updateScoreboard(online);
+    }
+
+    public int babyScore(UUID id) {
+        return stats.getInt("players." + id + ".baby-score", 0);
     }
     private void addCounter(UUID id, String name, String key) {
         String path = "players." + id;
