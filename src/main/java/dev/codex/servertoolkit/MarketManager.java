@@ -257,25 +257,6 @@ public final class MarketManager implements CommandExecutor, Listener {
         }
     }
 
-    @EventHandler
-    public void onOrdersClick(InventoryClickEvent event) {
-        Inventory top = event.getView().getTopInventory();
-        if (!(top.getHolder() instanceof OrdersHolder holder)) return;
-        event.setCancelled(true);
-        if (!(event.getWhoClicked() instanceof Player player) || event.getRawSlot() < 0 || event.getRawSlot() >= top.getSize()) return;
-        if (event.getRawSlot() >= 45) {
-            String action = controlAction(event.getCurrentItem());
-            if ("page_prev".equals(action)) showOrders(player, Math.max(0, holder.page - 1), holder.sort, holder.query);
-            else if ("page_next".equals(action)) showOrders(player, holder.page + 1, holder.sort, holder.query);
-            else if ("sort".equals(action)) showOrders(player, 0, nextSort(holder.sort), holder.query);
-            else if ("search".equals(action)) askSearch(player, "orders");
-            else if ("create_order".equals(action)) askOrderAmount(player);
-            return;
-        }
-        String id = holder.orders.get(event.getRawSlot());
-        if (id != null) fillOrder(player, new String[]{"fill", id});
-    }
-
     private String controlAction(ItemStack item) {
         if (item == null || !item.hasItemMeta()) return "";
         return item.getItemMeta().getPersistentDataContainer().getOrDefault(
@@ -829,11 +810,6 @@ public final class MarketManager implements CommandExecutor, Listener {
         private final Map<Integer, ItemStack> items = new HashMap<>();
         private final Map<Integer, String> orderIds = new HashMap<>();
         private OrdersBrowserHolder(String mode) { this.mode = mode; }
-        @Override public Inventory getInventory() { return inventory; }
-    }
-    private static final class OrdersHolder implements InventoryHolder {
-        private Inventory inventory; private int page; private String sort = "newest"; private String query = "";
-        private final Map<Integer, String> orders = new HashMap<>();
         @Override public Inventory getInventory() { return inventory; }
     }
 }
