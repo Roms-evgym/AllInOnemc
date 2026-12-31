@@ -224,6 +224,10 @@ commands:
     description: Synchronisiert einen einzelnen Datentyp zwischen Netzwerkservern.
     usage: /sync <rank|ranksettings|codes|clan|settings|money|bounty|stats> <Quellserver> <Zielserver>
     permission: servertoolkit.sync
+  chan:
+    description: Wechselt den aktiven Chat-Channel.
+    usage: /chan [Channel|create|invite|accept|leave]
+
 permissions:
   servertoolkit.command.baby:
     description: Darf BABY-Modus-Befehle verwenden.
@@ -505,10 +509,7 @@ permissions:
     description: Darf einen einmaligen Website-Admin-Verbindungscode erstellen.
     default: op
 
-  chan:
-    description: Wechselt den aktiven Chat-Channel.
-    usage: /chan [Channel|create|invite|accept|leave]
-permissions:
+
   servertoolkit.chat.staff:
     description: Erlaubt den Zugriff auf den Staff-Chat-Channel.
     default: op
