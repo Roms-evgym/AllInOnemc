@@ -26,6 +26,8 @@ import org.bukkit.scoreboard.DisplaySlot;
 import org.bukkit.scoreboard.Objective;
 import org.bukkit.scoreboard.Scoreboard;
 import org.bukkit.scoreboard.ScoreboardManager;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.key.Key;
 
 import java.util.HashSet;
 import java.util.Locale;
@@ -769,7 +771,6 @@ public final class UtilityManager implements CommandExecutor, Listener {
             objective.setDisplaySlot(DisplaySlot.SIDEBAR);
             String prefix = rankPrefix(getRankId(player));
             List<String> lines = new ArrayList<>();
-            lines.add(color(plugin.getConfig().getString("scoreboard.logo-text", "&6&l✦ A L L I N O N E M C ✦")));
             lines.add(color("&8&m----------------"));
             if (!nicked) lines.add(color("&fRang: " + prefix));
             lines.add(color("&fWelt: &a" + player.getWorld().getName()));
@@ -781,6 +782,11 @@ public final class UtilityManager implements CommandExecutor, Listener {
             }
             int score = lines.size();
             for (String line : lines) objective.getScore(line).setScore(score--);
+            String logoEntry = "§0";
+            var logoTeam = board.registerNewTeam("aio_logo");
+            logoTeam.prefix(Component.text("\uE000").font(Key.key("allinonemc", "logo")));
+            logoTeam.addEntry(logoEntry);
+            objective.getScore(logoEntry).setScore(lines.size() + 1);
         }
         player.setScoreboard(board);
     }
