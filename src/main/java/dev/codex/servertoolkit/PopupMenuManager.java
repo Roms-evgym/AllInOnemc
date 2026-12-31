@@ -101,8 +101,7 @@ public final class PopupMenuManager {
         }
         Dialog dialog = Dialog.create(builder -> builder.empty()
                 .base(DialogBase.builder(Component.text("\uE000").font(Key.key("allinonemc", "logo")).append(Component.text("  " + title)))
-                        .body(List.of(DialogBody.plainMessage(Component.text(description)),
-                                DialogBody.plainMessage(Component.text(description))))
+                        .body(List.of(DialogBody.plainMessage(Component.text(description))))
                         .build())
                 .type(DialogType.multiAction(actions, null, 2)));
         player.showDialog(dialog);
