@@ -201,7 +201,7 @@ public final class MarketManager implements CommandExecutor, Listener {
             }
             String query = text;
             if ("ah".equals(kind)) openAuctionHouse(player, 0, "newest", query);
-            else showOrders(player, 0, "newest", query);
+            else openOrdersHome(player);
         });
     }
 
