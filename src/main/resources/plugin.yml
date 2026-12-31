@@ -340,8 +340,6 @@ permissions:
   servertoolkit.command.stats:
     description: Darf Spielerstatistiken ansehen.
     default: true
-    description: Darf Kampf-Befehlsbeschränkungen umgehen.
-    default: op
   servertoolkit.command.playtime:
     description: Darf den Befehl /playtime verwenden.
     default: true
