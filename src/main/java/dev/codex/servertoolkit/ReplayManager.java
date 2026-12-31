@@ -182,8 +182,9 @@ public final class ReplayManager implements Listener {
             sender.sendMessage("§cKeine Replay-Daten aus den letzten 10 Minuten vorhanden.");
             return;
         }
-        String type = args.length > 2 && args[args.length - 1].equalsIgnoreCase("tp") ? "tp" : "replay";
-        int reasonEnd = type.equals("tp") ? args.length - 1 : args.length;
+        String lastArg = args.length > 2 ? args[args.length - 1].toLowerCase(Locale.ROOT) : "";
+        String type = lastArg.equals("tp") || lastArg.equals("replay") ? lastArg : "replay";
+        int reasonEnd = args.length > 2 && (lastArg.equals("tp") || lastArg.equals("replay")) ? args.length - 1 : args.length;
         String reason = args.length > 1 ? String.join(" ", java.util.Arrays.copyOfRange(args, 1, reasonEnd)) : "Kein Grund angegeben";
         if (reason.isBlank()) reason = "Kein Grund angegeben";
         if (reason.length() > 180) reason = reason.substring(0, 180);
