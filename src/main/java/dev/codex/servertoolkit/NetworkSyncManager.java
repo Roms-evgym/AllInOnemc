@@ -55,6 +55,12 @@ public final class NetworkSyncManager implements Listener, PluginMessageListener
 
 
 
+    public void publishGlobalChat(Player player, String message) {
+        if (player == null || !player.isOnline() || message == null || message.isBlank() || message.length() > 2000) return;
+        send(player, out -> { out.writeUTF("GLOBAL_CHAT"); out.writeUTF(player.getUniqueId().toString());
+            out.writeUTF(player.getName()); out.writeUTF(message); });
+    }
+
     public void publishBabyRunning(Player carrier, String roomId) {
         if (carrier == null || !carrier.isOnline() || roomId == null) return;
         send(carrier, out -> { out.writeUTF("BABY_RUNNING"); out.writeUTF(roomId); });
@@ -261,6 +267,17 @@ public final class NetworkSyncManager implements Listener, PluginMessageListener
         try (DataInputStream in = new DataInputStream(new ByteArrayInputStream(message))) {
             String operation = in.readUTF();
 
+            if ("TPA_TELEPORT".equals(operation)) {
+                UUID travelerId = UUID.fromString(in.readUTF());
+                UUID destinationId = UUID.fromString(in.readUTF());
+                if (in.available() != 0) return;
+                Player traveler = Bukkit.getPlayer(travelerId);
+                Player destination = Bukkit.getPlayer(destinationId);
+                if (traveler != null && destination != null && traveler.getWorld().equals(destination.getWorld())) {
+                    traveler.teleport(destination.getLocation());
+                }
+                return;
+            }
             if ("BABY_JOIN".equals(operation)) {
                 UUID playerId = UUID.fromString(in.readUTF());
                 String roomId = in.readUTF();
