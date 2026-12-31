@@ -271,11 +271,14 @@ public final class NetworkSyncManager implements Listener, PluginMessageListener
                 UUID travelerId = UUID.fromString(in.readUTF());
                 UUID destinationId = UUID.fromString(in.readUTF());
                 if (in.available() != 0) return;
-                Player traveler = Bukkit.getPlayer(travelerId);
-                Player destination = Bukkit.getPlayer(destinationId);
-                if (traveler != null && destination != null && traveler.getWorld().equals(destination.getWorld())) {
-                    traveler.teleport(destination.getLocation());
-                }
+                Bukkit.getScheduler().runTaskLater(plugin, () -> {
+                    Player traveler = Bukkit.getPlayer(travelerId);
+                    Player destination = Bukkit.getPlayer(destinationId);
+                    if (traveler != null && destination != null) {
+                        traveler.teleport(destination.getLocation());
+                        traveler.sendMessage("§aDu wurdest zum Spieler §f" + destination.getName() + " §ateleportiert.");
+                    }
+                }, 20L);
                 return;
             }
             if ("BABY_JOIN".equals(operation)) {
