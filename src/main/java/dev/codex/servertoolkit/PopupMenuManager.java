@@ -73,7 +73,7 @@ public final class PopupMenuManager {
             try {
                 FloodgateApi api = FloodgateApi.getInstance();
                 if (api != null && api.isFloodgatePlayer(player.getUniqueId())) {
-                    SimpleForm.Builder form = SimpleForm.builder().title(title).content(description);
+                    SimpleForm.Builder form = SimpleForm.builder().title("✦ AllInOneMC ✦").content("§6§lA L L I N O N E M C\n§7" + description);
                     for (MenuOption option : options) form.button(option.label());
                     SimpleForm built = form.validResultHandler(response -> {
                         int selected = response.clickedButtonId();
@@ -99,7 +99,10 @@ public final class PopupMenuManager {
                     }, ClickCallback.Options.builder().uses(1).build())));
         }
         Dialog dialog = Dialog.create(builder -> builder.empty()
-                .base(DialogBase.builder(Component.text(title)).build())
+                .base(DialogBase.builder(Component.text(title))
+                        .body(List.of(DialogBody.plainMessage(Component.text("✦ A L L I N O N E M C ✦", net.kyori.adventure.text.format.NamedTextColor.GOLD)),
+                                DialogBody.plainMessage(Component.text(description))))
+                        .build())
                 .type(DialogType.multiAction(actions, null, 2)));
         player.showDialog(dialog);
     }
@@ -183,7 +186,9 @@ public final class PopupMenuManager {
         addJavaButton(actions, "Voice-Chat", "voice");
 
         Dialog dialog = Dialog.create(builder -> builder.empty()
-                .base(DialogBase.builder(Component.text("AllInOneMC – Menü"))
+                .base(DialogBase.builder(Component.text("✦ AllInOneMC ✦"))
+                        .body(List.of(DialogBody.plainMessage(Component.text("A L L I N O N E M C", net.kyori.adventure.text.format.NamedTextColor.GOLD)),
+                                DialogBody.plainMessage(Component.text("Wähle einen Bereich aus."))))
                         .build())
                 .type(DialogType.multiAction(actions, null, 2)));
 
