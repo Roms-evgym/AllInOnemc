@@ -541,6 +541,13 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
     public void onJoin(PlayerJoinEvent event) {
         event.setJoinMessage(null);
         Player player = event.getPlayer();
+        java.util.UUID offlineUuid = java.util.UUID.nameUUIDFromBytes(
+                ("OfflinePlayer:" + player.getName()).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        if (player.getUniqueId().equals(offlineUuid)) {
+            net.kyori.adventure.text.Component marker = net.kyori.adventure.text.Component.text("?");
+            player.playerListName(marker.append(net.kyori.adventure.text.Component.text(player.getName())));
+            player.displayName(marker.append(net.kyori.adventure.text.Component.text(player.getName())));
+        }
         String termsUrl = "https://roms-evgym.github.io/AllInOnemc";
         player.sendMessage(net.kyori.adventure.text.Component.text(
                 "Mit dem Spielen auf diesem Server stimme ich den Nutzungsbedingungen auf ")
