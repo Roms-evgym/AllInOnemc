@@ -47,6 +47,7 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
     private EconomyManager economyManager;
     private PlayerFeaturesManager playerFeaturesManager;
     private NetworkSyncManager networkSyncManager;
+    private ChatChannelManager chatChannelManager;
     private RedeemCodeManager redeemCodeManager;
     private PopupMenuManager popupMenuManager;
     private PlaytimeManager playtimeManager;
@@ -101,6 +102,7 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
         marketManager = new MarketManager(this);
         kitManager = new KitManager(this);
         moderationManager = new ModerationManager(this);
+        chatChannelManager = new ChatChannelManager(this);
         replayManager = new ReplayManager(this);
         reportAtlasGuiManager = new ReportAtlasGuiManager(this, replayManager);
         combatStatsManager = new CombatStatsManager(this);
@@ -114,7 +116,7 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
         WorldSpawnManager worldSpawnManager = new WorldSpawnManager();
         for (String name : new String[]{"spawn", "setspawn", "sethome", "home", "homes", "delhome", "rtp", "clan", "clanduel", "mace",
                 "fly", "god", "invsee", "echest", "ecsee", "trash", "ranks", "rank", "voice", "ah", "order", "orders", "kit",
-                "ban", "punish", "banpreset", "banrank", "banhammer", "vanish", "hub", "lobby", "fakebase", "fakore", "money", "eco", "pay", "sell", "shop", "tpa", "tpahere", "tpaccept", "tpdeny", "code", "setcode", "menu", "bounty", "playtime", "sit", "lag", "crash", "nick", "unnick", "prank", "sudo", "control", "register", "login", "logout", "report", "atlas", "stats", "sign", "christmasitems", "ci", "settings", "sync", "hearts", "baby", "modenpc", "webadmin"}) {
+                "ban", "punish", "banpreset", "banrank", "banhammer", "vanish", "hub", "lobby", "fakebase", "fakore", "money", "eco", "pay", "sell", "shop", "tpa", "tpahere", "tpaccept", "tpdeny", "code", "setcode", "menu", "bounty", "playtime", "sit", "lag", "crash", "nick", "unnick", "prank", "sudo", "control", "register", "login", "logout", "report", "atlas", "stats", "sign", "christmasitems", "ci", "settings", "sync", "hearts", "baby", "modenpc", "webadmin", "chan"}) {
             registerCommandBridge(name, List.of(), (sender, args) -> {
                 if (name.equals("fakebase") || name.equals("fakore")) worldSpawnManager.onCommand(sender, null, name, args);
                 else onCommand(sender, null, name, args);
@@ -372,6 +374,7 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
             }
             case "rtp" -> playerFeaturesManager.onCommand(sender, command, label, args);
             case "clan" -> clanManager.handle(player, args);
+            case "chan" -> chatChannelManager.handle(sender, args);
             case "clanduel" -> clanDuelManager.handle(sender, args);
             case "mace" -> maceManager.onCommand(sender, command, label, args);
             case "fly", "god" -> {
