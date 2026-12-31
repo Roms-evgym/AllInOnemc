@@ -17,6 +17,8 @@ import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityCombustEvent;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
+import org.bukkit.event.player.AsyncPlayerChatEvent;
+import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
@@ -29,16 +31,22 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
+import java.util.HashMap;
+import java.util.Map;
 
 public final class ModeNpcManager implements Listener {
     private final JavaPlugin plugin;
     private final NamespacedKey npcKey;
+    private final NamespacedKey editorKey;
+    private final Map<UUID, PendingInput> pendingInputs = new HashMap<>();
+    private record PendingInput(String npcId, String field) {}
     private final File file;
     private final YamlConfiguration data;
 
     public ModeNpcManager(JavaPlugin plugin) {
         this.plugin = plugin;
         this.npcKey = new NamespacedKey(plugin, "mode_npc_id");
+        this.editorKey = new NamespacedKey(plugin, "mode_npc_editor_action");
         this.file = new File(plugin.getDataFolder(), "mode-npcs.yml");
         this.data = YamlConfiguration.loadConfiguration(file);
         Bukkit.getPluginManager().registerEvents(this, plugin);
@@ -175,14 +183,59 @@ public final class ModeNpcManager implements Listener {
         if (npc == null) { player.sendMessage(color("&cNPC nicht gefunden.")); return; }
         String permission = npc.getString("edit-permission", "servertoolkit.npc.manage");
         if (!player.hasPermission(permission)) { player.sendMessage(color("&cDir fehlt: " + permission)); return; }
-        Inventory inv = Bukkit.createInventory(null, 27, ChatColor.DARK_AQUA + "NPC bearbeiten: " + id);
-        inv.setItem(10, item(Material.NAME_TAG, "&eName ändern", "&7Aktuell: " + npc.getString("name")));
-        inv.setItem(12, item(Material.COMMAND_BLOCK, "&bMenü-Aktionen", "&7Aktionen stehen in mode-npcs.yml"));
-        inv.setItem(14, item(Material.TRIPWIRE_HOOK, "&cEditier-Rangrecht", "&7Aktuell: " + permission));
-        inv.setItem(16, item(Material.BARRIER, "&4NPC löschen", "&7Entfernt diesen NPC"));
-        inv.setItem(22, item(Material.PAPER, "&fID: " + id, "&7Modus: " + npc.getString("mode")));
+        Inventory inv = Bukkit.createInventory(null, 27, ChatColor.DARK_AQUA + "NPC-Editor:" + id);
+        inv.setItem(10, editorItem(Material.NAME_TAG, "&eName bearbeiten", "name:" + id, "&7Aktuell: " + npc.getString("name", "Modus"), "&eKlicken und im Chat eingeben"));
+        inv.setItem(12, editorItem(Material.PLAYER_HEAD, "&bSkin / Aussehen", "skin:" + id, "&7Dorf-Typ: " + npc.getString("villager-type", "PLAINS"), "&7Beruf: " + npc.getString("profession", "NONE"), "&eKlicken zum Durchschalten"));
+        inv.setItem(14, editorItem(Material.COMMAND_BLOCK, "&aAktionen bearbeiten", "actions:" + id, "&7Aktionen: " + npc.getStringList("actions").size(), "&eKlicken zum Öffnen"));
+        inv.setItem(16, editorItem(Material.TRIPWIRE_HOOK, "&cEditier-Berechtigung", "permission:" + id, "&7Aktuell: " + permission, "&eKlicken und im Chat eingeben"));
+        inv.setItem(22, editorItem(Material.BARRIER, "&4NPC löschen", "delete:" + id, "&7Entfernt diesen NPC"));
         player.openInventory(inv);
-        player.sendMessage(color("&7Zum Bearbeiten von Name, Aktionen und edit-permission: &emode-npcs.yml"));
+    }
+
+    private ItemStack editorItem(Material material, String name, String action, String... lore) {
+        ItemStack stack = item(material, name, lore);
+        ItemMeta meta = stack.getItemMeta();
+        meta.getPersistentDataContainer().set(editorKey, PersistentDataType.STRING, action);
+        stack.setItemMeta(meta);
+        return stack;
+    }
+
+    private void prompt(Player player, String id, String field, String message) {
+        pendingInputs.put(player.getUniqueId(), new PendingInput(id, field));
+        player.closeInventory();
+        player.sendMessage(color(message));
+        player.sendMessage(color("&7Schreibe &cabbrechen &7zum Abbrechen."));
+    }
+
+    private void openActionsEditor(Player player, String id) {
+        ConfigurationSection npc = data.getConfigurationSection("npcs." + id);
+        if (npc == null) return;
+        Inventory inv = Bukkit.createInventory(null, 54, ChatColor.DARK_AQUA + "NPC-Aktionen:" + id);
+        List<String> actions = npc.getStringList("actions");
+        for (int i = 0; i < Math.min(45, actions.size()); i++) {
+            String[] parts = actions.get(i).split("\\|", 3);
+            inv.setItem(i, editorItem(Material.PAPER, "&e" + (parts.length > 0 ? parts[0] : "Aktion"), "removeaction:" + id + ":" + i,
+                    "&7Befehl: " + (parts.length > 1 ? parts[1] : ""), "&7Recht: " + (parts.length > 2 && !parts[2].isBlank() ? parts[2] : "Alle"), "&cKlicken zum Löschen"));
+        }
+        inv.setItem(49, editorItem(Material.EMERALD, "&aAktion hinzufügen", "addaction:" + id, "&7Titel|Befehl|Permission"));
+        inv.setItem(45, editorItem(Material.ARROW, "&eZurück", "back:" + id));
+        player.openInventory(inv);
+    }
+
+    private void cycleAppearance(String id) {
+        ConfigurationSection npc = data.getConfigurationSection("npcs." + id);
+        if (npc == null) return;
+        Villager.Type[] types = Villager.Type.values();
+        Villager.Profession[] professions = Villager.Profession.values();
+        String currentType = npc.getString("villager-type", "PLAINS");
+        String currentProfession = npc.getString("profession", "NONE");
+        int ti = 0, pi = 0;
+        for (int i = 0; i < types.length; i++) if (types[i].name().equals(currentType)) ti = (i + 1) % types.length;
+        for (int i = 0; i < professions.length; i++) if (professions[i].name().equals(currentProfession)) pi = (i + 1) % professions.length;
+        npc.set("villager-type", types[ti].name());
+        npc.set("profession", professions[pi].name());
+        refreshNpc(id);
+        save();
     }
 
     @EventHandler public void onNpcClick(PlayerInteractEntityEvent event) {
