@@ -132,7 +132,7 @@ final class ReportAtlasGuiManager implements Listener {
                         + "\nFüge zusätzliche Informationen zum Vorfall hinzu.",
                 "Zusätzlicher Text", 180, input -> submitReport(reporter, target, template, type, input));
         if (!shown) {
-            pending.put(reporter.getUniqueId(), "report:" + template);
+            pending.put(reporter.getUniqueId(), "report:" + type + ":" + template);
             reporter.closeInventory();
             reporter.sendMessage("§eSchreibe zusätzliche Report-Details in den Chat.");
             reporter.sendMessage("§7Mit §c-abbrechen §7brichst du ab.");
@@ -210,7 +210,7 @@ final class ReportAtlasGuiManager implements Listener {
                 "Dieser Text wird bei Reports mit diesem Preset vorausgefüllt.",
                 "Vorlagen-Text", 140, input -> savePreset(player, id, type, input));
         if (!shown) {
-            pending.put(player.getUniqueId(), "preset-text:" + id);
+            pending.put(player.getUniqueId(), "preset-text:replay:" + id);
             player.closeInventory();
             player.sendMessage("§eGib den Vorlagen-Text im Chat ein.");
         }
@@ -248,7 +248,8 @@ final class ReportAtlasGuiManager implements Listener {
                 }
                 askPresetText(player, id);
             } else if (action.startsWith("preset-text:")) {
-                savePreset(player, action.substring("preset-text:".length()), "replay", input);
+                String[] parts = action.split(":", 3);
+                if (parts.length == 3) savePreset(player, parts[2], parts[1], input);
             } else if (action.startsWith("report:")) {
                 UUID targetId = targets.get(player.getUniqueId());
                 Player target = targetId == null ? null : Bukkit.getPlayer(targetId);
@@ -256,7 +257,8 @@ final class ReportAtlasGuiManager implements Listener {
                     player.sendMessage("§cDer Spieler ist nicht mehr online.");
                     return;
                 }
-                submitReport(player, target, action.substring("report:".length()), "replay", input);
+                String[] parts = action.split(":", 3);
+                if (parts.length == 3) submitReport(player, target, parts[2], parts[1], input);
             }
         });
     }
