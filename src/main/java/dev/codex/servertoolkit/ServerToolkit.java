@@ -542,10 +542,8 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
                     color(getConfig().getString("join-subtitle", "")), 10, 60, 20);
             lobbyManager.onJoin(player);
         }
-        if (lobbyMode && getConfig().getBoolean("teleport-to-spawn-on-join", true)) {
-            Location spawn = loadLocation("spawn");
-            if (spawn != null) player.teleport(spawn);
-        }
+        // In der Lobby wird beim Join nicht automatisch zum Spawn teleportiert.
+        // Spieler sollen sich innerhalb der begrenzten Lobby frei bewegen können.
     }
 
     @EventHandler
