@@ -64,6 +64,7 @@ public final class ModeNpcManager implements Listener {
                 UUID uuid = UUID.fromString(id);
                 Entity entity = Bukkit.getEntity(uuid);
                 if (entity instanceof Villager villager) configure(villager, id);
+        else if (entity != null && "PLAYER".equalsIgnoreCase(data.getString("npcs." + id + ".type", ""))) configurePlayerEntity(entity, id);
                 else {
                     Location location = new Location(world,
                             data.getDouble("npcs." + id + ".x"),
@@ -78,7 +79,8 @@ public final class ModeNpcManager implements Listener {
 
     public void handleCommand(Player player, String[] args) {
         if (args.length == 0 || args[0].equalsIgnoreCase("help")) {
-            player.sendMessage(color("&6/modenpc create <modus> &7- NPC an deiner Position erstellen"));
+            player.sendMessage(color("&6/modenpc create player <Minecraft-Name> &7- Spieler-NPC mit diesem Skin erstellen"));
+            player.sendMessage(color("&6/modenpc create <modus> &7- Modus-NPC erstellen"));
             player.sendMessage(color("&6/modenpc edit <id> &7- NPC-Menü und Rangrecht bearbeiten"));
             player.sendMessage(color("&6/modenpc setname <id> <Name> &7- Name ändern"));
             player.sendMessage(color("&6/modenpc setpermission <id> <Permission> &7- Editier-Rang setzen"));
@@ -90,6 +92,10 @@ public final class ModeNpcManager implements Listener {
         }
         if (!player.hasPermission("servertoolkit.npc.manage")) {
             player.sendMessage(color("&cDafür brauchst du die Berechtigung servertoolkit.npc.manage."));
+            return;
+        }
+        if (args[0].equalsIgnoreCase("create") && args.length >= 3 && args[1].equalsIgnoreCase("player")) {
+            createPlayerNpc(player, args[2]);
             return;
         }
         if (args[0].equalsIgnoreCase("create") && args.length >= 2) {
@@ -185,7 +191,7 @@ public final class ModeNpcManager implements Listener {
         if (!player.hasPermission(permission)) { player.sendMessage(color("&cDir fehlt: " + permission)); return; }
         Inventory inv = Bukkit.createInventory(null, 27, ChatColor.DARK_AQUA + "NPC-Editor:" + id);
         inv.setItem(10, editorItem(Material.NAME_TAG, "&eName bearbeiten", "name:" + id, "&7Aktuell: " + npc.getString("name", "Modus"), "&eKlicken und im Chat eingeben"));
-        inv.setItem(12, editorItem(Material.PLAYER_HEAD, "&bSkin / Aussehen", "skin:" + id, "&7Dorf-Typ: " + npc.getString("villager-type", "PLAINS"), "&7Beruf: " + npc.getString("profession", "NONE"), "&eKlicken zum Durchschalten"));
+        inv.setItem(12, editorItem(Material.PLAYER_HEAD, "&bSpieler-Skin", "skin:" + id, "&7Typ: " + npc.getString("type", "VILLAGER"), "&7Skin: " + npc.getString("skin-name", "—"), "&eKlicken zum Ändern"));
         inv.setItem(14, editorItem(Material.COMMAND_BLOCK, "&aAktionen bearbeiten", "actions:" + id, "&7Aktionen: " + npc.getStringList("actions").size(), "&eKlicken zum Öffnen"));
         inv.setItem(16, editorItem(Material.TRIPWIRE_HOOK, "&cEditier-Berechtigung", "permission:" + id, "&7Aktuell: " + permission, "&eKlicken und im Chat eingeben"));
         inv.setItem(22, editorItem(Material.BARRIER, "&4NPC löschen", "delete:" + id, "&7Entfernt diesen NPC"));
@@ -239,8 +245,8 @@ public final class ModeNpcManager implements Listener {
     }
 
     @EventHandler public void onNpcClick(PlayerInteractEntityEvent event) {
-        if (!(event.getRightClicked() instanceof Villager villager)) return;
-        String id = villager.getPersistentDataContainer().get(npcKey, PersistentDataType.STRING);
+        Entity clicked = event.getRightClicked();
+        String id = clicked.getPersistentDataContainer().get(npcKey, PersistentDataType.STRING);
         if (id == null) return;
         event.setCancelled(true);
         Player player = event.getPlayer();
@@ -284,7 +290,11 @@ public final class ModeNpcManager implements Listener {
             switch (op) {
                 case "name" -> prompt(player, id, "name", "&eGib den neuen NPC-Namen ein:");
                 case "permission" -> prompt(player, id, "permission", "&eGib die Editor-Permission ein:");
-                case "skin" -> { cycleAppearance(id); openEditor(player, id); }
+                case "skin" -> {
+                    if ("PLAYER".equalsIgnoreCase(npc.getString("type", "VILLAGER")))
+                        prompt(player, id, "skin", "&eMinecraft-Spielernamen für den Skin eingeben:");
+                    else { cycleAppearance(id); openEditor(player, id); }
+                }
                 case "actions" -> openActionsEditor(player, id);
                 case "addaction" -> prompt(player, id, "action", "&eAktion eingeben: Titel|Befehl|Permission (Permission optional, - für alle):");
                 case "removeaction" -> {
@@ -334,6 +344,12 @@ public final class ModeNpcManager implements Listener {
             if (npc == null) return;
             switch (pending.field()) {
                 case "name" -> { npc.set("name", input); refreshNpc(pending.npcId()); save(); player.sendMessage(color("&aName gespeichert.")); }
+                case "skin" -> {
+                    if (!input.matches("[A-Za-z0-9_]{3,16}")) { player.sendMessage(color("&cUngültiger Minecraft-Name.")); openEditor(player, pending.npcId()); return; }
+                    npc.set("skin-name", input);
+                    refreshNpc(pending.npcId()); save();
+                    player.sendMessage(color("&aSkin-Vorlage auf &e" + input + " &agesetzt."));
+                }
                 case "permission" -> { npc.set("edit-permission", input); save(); player.sendMessage(color("&aEditor-Recht gespeichert.")); }
                 case "action" -> {
                     String[] parts = input.split("\\|", 3);
@@ -358,9 +374,59 @@ public final class ModeNpcManager implements Listener {
         ConfigurationSection npc = data.getConfigurationSection("npcs." + id);
         if (npc == null) return;
         try {
-            Entity entity = Bukkit.getEntity(UUID.fromString(npc.getString("entity", "")));
-            if (entity instanceof Villager villager) configure(villager, id);
-        } catch (IllegalArgumentException ignored) { }
+            if ("PLAYER".equalsIgnoreCase(npc.getString("type", ""))) {
+                int citizensId = npc.getInt("citizens-id", -1);
+                Object citizensNpc = citizensId < 0 ? null : CitizensNpcBridge.byId(citizensId);
+                if (citizensNpc != null) {
+                    CitizensNpcBridge.setName(citizensNpc, color(npc.getString("name", "NPC")));
+                    CitizensNpcBridge.setSkin(citizensNpc, npc.getString("skin-name", ""));
+                }
+            } else {
+                Entity entity = Bukkit.getEntity(UUID.fromString(npc.getString("entity", "")));
+                if (entity instanceof Villager villager) configure(villager, id);
+            }
+        } catch (ReflectiveOperationException | IllegalArgumentException ignored) { }
+    }
+
+    private void createPlayerNpc(Player player, String skinName) {
+        if (!CitizensNpcBridge.available()) {
+            player.sendMessage(color("&cSpieler-NPCs benötigen das Plugin Citizens. Installiere Citizens und starte den Server neu."));
+            return;
+        }
+        if (!skinName.matches("[A-Za-z0-9_]{3,16}")) {
+            player.sendMessage(color("&cUngültiger Minecraft-Name. Erlaubt sind 3–16 Buchstaben, Zahlen und _."));
+            return;
+        }
+        String id = UUID.randomUUID().toString().substring(0, 8);
+        String displayName = skinName;
+        try {
+            CitizensNpcBridge.Created created = CitizensNpcBridge.create(player.getLocation(), skinName, color(displayName));
+            data.set("npcs." + id + ".type", "PLAYER");
+            data.set("npcs." + id + ".skin-name", skinName);
+            data.set("npcs." + id + ".citizens-id", created.id());
+            data.set("npcs." + id + ".entity", created.entity().getUniqueId().toString());
+            data.set("npcs." + id + ".world", player.getWorld().getName());
+            data.set("npcs." + id + ".x", player.getLocation().getX());
+            data.set("npcs." + id + ".y", player.getLocation().getY());
+            data.set("npcs." + id + ".z", player.getLocation().getZ());
+            data.set("npcs." + id + ".name", displayName);
+            data.set("npcs." + id + ".edit-permission", "servertoolkit.npc.manage");
+            data.set("npcs." + id + ".actions", List.of("Interagieren|menu|"));
+            configurePlayerEntity(created.entity(), id);
+            save();
+            player.sendMessage(color("&aSpieler-NPC erstellt: &e" + id + " &7(Skin: " + skinName + ")"));
+        } catch (ReflectiveOperationException | RuntimeException exception) {
+            player.sendMessage(color("&cCitizens-NPC konnte nicht erstellt werden: " + exception.getClass().getSimpleName()));
+            plugin.getLogger().warning("Citizens-NPC konnte nicht erstellt werden: " + exception);
+        }
+    }
+
+    private void configurePlayerEntity(Entity entity, String id) {
+        entity.setInvulnerable(true);
+        entity.setPersistent(true);
+        entity.getPersistentDataContainer().set(npcKey, PersistentDataType.STRING, id);
+        entity.setCustomNameVisible(true);
+        entity.setCustomName(color(data.getString("npcs." + id + ".name", "NPC")));
     }
 
     private void configure(Villager villager, String id) {
@@ -398,6 +464,6 @@ public final class ModeNpcManager implements Listener {
     }
     private String color(String value) { return ChatColor.translateAlternateColorCodes('&', value == null ? "" : value); }
     private void save() { try { data.save(file); } catch (IOException ex) { plugin.getLogger().severe("Mode-NPC-Datei konnte nicht gespeichert werden: " + ex.getMessage()); } }
-    @EventHandler public void protectDamage(EntityDamageEvent event) { if (event.getEntity() instanceof Villager villager && villager.getPersistentDataContainer().has(npcKey, PersistentDataType.STRING)) event.setCancelled(true); }
-    @EventHandler public void protectFire(EntityCombustEvent event) { if (event.getEntity() instanceof Villager villager && villager.getPersistentDataContainer().has(npcKey, PersistentDataType.STRING)) event.setCancelled(true); }
+    @EventHandler public void protectDamage(EntityDamageEvent event) { if (event.getEntity().getPersistentDataContainer().has(npcKey, PersistentDataType.STRING)) event.setCancelled(true); }
+    @EventHandler public void protectFire(EntityCombustEvent event) { if (event.getEntity().getPersistentDataContainer().has(npcKey, PersistentDataType.STRING)) event.setCancelled(true); }
 }
