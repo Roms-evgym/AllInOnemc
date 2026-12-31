@@ -1,0 +1,13 @@
+{
+  "providers": [
+    {
+      "type": "bitmap",
+      "file": "allinonemc:font/logo.png",
+      "height": 12,
+      "ascent": 10,
+      "chars": [
+        ""
+      ]
+    }
+  ]
+}
