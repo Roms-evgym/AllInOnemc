@@ -49,7 +49,12 @@ public final class EconomyManager {
 
     /** Compact display for scoreboards and other narrow UI surfaces. */
     public String compactFormatted(UUID uuid) {
-        BigDecimal value = balance(uuid);
+        return compactAmount(balance(uuid).doubleValue()) + " "
+                + plugin.getConfig().getString("economy.currency-name", "Coins");
+    }
+
+    public String compactAmount(double amount) {
+        BigDecimal value = BigDecimal.valueOf(amount);
         BigDecimal abs = value.abs();
         String suffix = "";
         BigDecimal divisor = BigDecimal.ONE;
@@ -65,7 +70,7 @@ public final class EconomyManager {
         BigDecimal shown = value.divide(divisor, 2, RoundingMode.HALF_UP).stripTrailingZeros();
         java.text.DecimalFormat compact = new java.text.DecimalFormat("0.##",
                 java.text.DecimalFormatSymbols.getInstance(Locale.GERMANY));
-        return compact.format(shown) + suffix + " " + plugin.getConfig().getString("economy.currency-name", "Coins");
+        return compact.format(shown) + suffix;
     }
 
     public boolean has(UUID uuid, double amount) {
