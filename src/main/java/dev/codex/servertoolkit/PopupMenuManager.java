@@ -10,6 +10,7 @@ import io.papermc.paper.registry.data.dialog.body.DialogBody;
 import java.util.function.Consumer;
 import net.kyori.adventure.text.event.ClickCallback;
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 import net.kyori.adventure.key.Key;
 import org.bukkit.command.CommandSender;
 import org.bukkit.entity.Player;
@@ -75,7 +76,7 @@ public final class PopupMenuManager {
                 FloodgateApi api = FloodgateApi.getInstance();
                 if (api != null && api.isFloodgatePlayer(player.getUniqueId())) {
                     SimpleForm.Builder form = SimpleForm.builder().title("✦ AllInOneMC ✦").content("§6§lA L L I N O N E M C\n§7" + description);
-                    for (MenuOption option : options) form.button(option.label());
+                    for (MenuOption option : options) form.button(glyph(option.label()) + option.label());
                     SimpleForm built = form.validResultHandler(response -> {
                         int selected = response.clickedButtonId();
                         if (selected >= 0 && selected < options.size()) options.get(selected).action().run();
@@ -90,7 +91,7 @@ public final class PopupMenuManager {
 
         List<ActionButton> actions = new ArrayList<>();
         for (MenuOption option : options) {
-            actions.add(ActionButton.create(Component.text(option.label()),
+            actions.add(ActionButton.create(optionLabel(option.label()),
                     Component.text(option.description()), 180,
                     DialogAction.customClick((view, audience) -> {
                         if (audience instanceof Player target && target.getUniqueId().equals(player.getUniqueId())) {
@@ -114,7 +115,7 @@ public final class PopupMenuManager {
                 if (api != null && api.isFloodgatePlayer(player.getUniqueId())) return false;
             } catch (RuntimeException ignored) {}
         }
-        ActionButton confirm = ActionButton.create(Component.text("Bestätigen"), Component.text("Eingabe übernehmen"),
+        ActionButton confirm = ActionButton.create(icon("").append(Component.text(" Bestätigen")), Component.text("Eingabe übernehmen"),
                 180, DialogAction.customClick((view, audience) -> {
                     if (!(audience instanceof Player target) || !target.getUniqueId().equals(player.getUniqueId())) return;
                     String value = view.getText("value");
@@ -125,7 +126,7 @@ public final class PopupMenuManager {
                     }
                     onSubmit.accept(value.trim());
                 }, ClickCallback.Options.builder().uses(1).build()));
-        ActionButton cancel = ActionButton.create(Component.text("Abbrechen"), Component.text("Dialog schließen"), 180, null);
+        ActionButton cancel = ActionButton.create(icon("").append(Component.text(" Abbrechen")), Component.text("Dialog schließen"), 180, null);
         Dialog dialog = Dialog.create(builder -> builder.empty()
                 .base(DialogBase.builder(Component.text("\uE000").font(Key.key("allinonemc", "logo")).append(Component.text("  " + title)))
                         .body(List.of(DialogBody.plainMessage(Component.text(description))))
@@ -143,6 +144,21 @@ public final class PopupMenuManager {
                         .build())
                 .type(DialogType.notice()));
         player.showDialog(dialog);
+    }
+
+    private Component icon(String glyph) {
+        return Component.text(glyph).font(Key.key("allinonemc", "logo"));
+    }
+
+    private String glyph(String label) {
+        String lower = label.toLowerCase(java.util.Locale.ROOT);
+        return lower.contains("schließen") || lower.contains("abbrechen") || lower.contains("löschen")
+                || lower.contains("entfernen") ? " " : " ";
+    }
+
+    private Component optionLabel(String label) {
+        return icon(glyph(label).substring(0, 1)).append(
+                LegacyComponentSerializer.legacySection().deserialize(" " + label));
     }
 
     public record MenuOption(String label, String description, Runnable action) {}

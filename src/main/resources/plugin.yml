@@ -28,6 +28,10 @@ commands:
     description: Öffnet das plattformübergreifende Server-Popup-Menü.
     usage: /menu
     permission: servertoolkit.menu.open
+  modmenu:
+    description: Öffnet das Moderations- und Staff-Popup-Menü.
+    usage: /modmenu
+    permission: servertoolkit.modmenu
   bounty:
     description: Setzt oder zeigt ein serverübergreifendes Kopfgeld.
     usage: /bounty <Spieler> [Betrag]
@@ -249,6 +253,9 @@ permissions:
     default: true
   atlas.report.manage:
     description: Darf Report-Presets erstellen und löschen.
+    default: op
+  servertoolkit.modmenu:
+    description: Darf das Moderationsmenü öffnen.
     default: op
   servertoolkit.auth.use:
     description: Darf sich bei AllInOne Auth anmelden und registrieren.

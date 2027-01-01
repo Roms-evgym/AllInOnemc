@@ -8,6 +8,15 @@
       "chars": [
         ""
       ]
+    },
+    {
+      "type": "bitmap",
+      "file": "allinonemc:font/menu_icons.png",
+      "height": 8,
+      "ascent": 7,
+      "chars": [
+        ""
+      ]
     }
   ]
 }

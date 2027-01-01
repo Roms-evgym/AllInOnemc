@@ -116,7 +116,7 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
         WorldSpawnManager worldSpawnManager = new WorldSpawnManager();
         for (String name : new String[]{"spawn", "setspawn", "sethome", "home", "homes", "delhome", "rtp", "clan", "clanduel", "mace",
                 "fly", "god", "invsee", "echest", "ecsee", "trash", "ranks", "rank", "voice", "ah", "order", "orders", "kit",
-                "ban", "punish", "banpreset", "banrank", "banhammer", "vanish", "hub", "lobby", "fakebase", "fakore", "money", "eco", "pay", "sell", "shop", "tpa", "tpahere", "tpaccept", "tpdeny", "code", "setcode", "menu", "bounty", "playtime", "sit", "lag", "crash", "nick", "unnick", "prank", "sudo", "control", "register", "login", "logout", "report", "atlas", "stats", "sign", "christmasitems", "ci", "settings", "sync", "hearts", "baby", "modenpc", "webadmin", "chan"}) {
+                "ban", "punish", "banpreset", "banrank", "banhammer", "vanish", "hub", "lobby", "fakebase", "fakore", "money", "eco", "pay", "sell", "shop", "tpa", "tpahere", "tpaccept", "tpdeny", "code", "setcode", "menu", "bounty", "playtime", "sit", "lag", "crash", "nick", "unnick", "prank", "sudo", "control", "register", "login", "logout", "report", "atlas", "stats", "sign", "christmasitems", "ci", "settings", "sync", "hearts", "baby", "modenpc", "webadmin", "chan", "modmenu"}) {
             registerCommandBridge(name, List.of(), (sender, args) -> {
                 if (name.equals("fakebase") || name.equals("fakore")) worldSpawnManager.onCommand(sender, null, name, args);
                 else onCommand(sender, null, name, args);
@@ -217,6 +217,11 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
             }
             case "menu" -> {
                 if (sender instanceof Player p) missingGuiManager.openMain(p);
+                else sender.sendMessage("Nur im Spiel verfügbar.");
+                return true;
+            }
+            case "modmenu" -> {
+                if (sender instanceof Player p) missingGuiManager.openModMenu(p);
                 else sender.sendMessage("Nur im Spiel verfügbar.");
                 return true;
             }
@@ -478,6 +483,7 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
             case "settings" -> "servertoolkit.command.settings";
             case "sync" -> "servertoolkit.sync";
             case "menu" -> "servertoolkit.menu.open";
+            case "modmenu" -> "servertoolkit.modmenu";
             case "atlas" -> "atlas.view";
             case "stats" -> "servertoolkit.command.stats";
             case "report" -> "atlas.report";
