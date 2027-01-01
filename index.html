@@ -229,11 +229,20 @@ function showSubpage(label,kind,description){
   ['Overworld','Nether','End'].forEach(name=>{const b=document.createElement('button');b.textContent=name;b.addEventListener('click',()=>showSubpage(name+' – RTP',name.toLowerCase(),'Zufälliges Ziel in '+name+'.'));grid.appendChild(b);});
   page.appendChild(grid);
  }else{
-  const field=document.createElement('input');field.className='subpage-field';field.placeholder='Option oder Wert eingeben';
   const actions=document.createElement('div');actions.className='subpage-actions';
-  const next=document.createElement('button');next.textContent='Weiter';next.addEventListener('click',()=>showSubpage(label+' – Details','generic',field.value.trim()||'Details ausgewählt.'));
-  const cancel=document.createElement('button');cancel.textContent='Abbrechen';cancel.addEventListener('click',()=>back.click());
-  actions.append(next,cancel);page.append(field,actions);
+  let choices;
+  if(/spawn/i.test(label)){
+   choices=[['Spawn erkunden','spawn','Hier kannst du den Spawn-Bereich ansehen.'],['Zur Lobby','generic','Lobby-Unterseite geöffnet.'],['Spawn-Informationen','generic','Informationen zum Spawn.']];
+  }else if(/overworld|nether|end/i.test(label)){
+   choices=[['Zufallsziel suchen','generic','Ein zufälliges Ziel in dieser Dimension wurde ausgewählt.'],['Dimension wechseln','rtp','Wähle eine andere Dimension.'],['Teleport-Details','generic','Details zur Teleport-Auswahl.']];
+  }else{
+   choices=[['Optionen ansehen','generic','Weitere Optionen für '+label+'.'],['Details öffnen','generic','Details zu '+label+'.'],['Aktionen anzeigen','generic','Verfügbare Aktionen für '+label+'.']];
+  }
+  choices.forEach(([name,nextKind,detail])=>{
+   const b=document.createElement('button');b.type='button';b.textContent=name;
+   b.addEventListener('click',()=>showSubpage(name,nextKind,detail));actions.appendChild(b);
+  });
+  page.appendChild(actions);
  }
  content.appendChild(page);back.style.visibility='visible';modal.classList.add('open');modal.setAttribute('aria-hidden','false');
 }
