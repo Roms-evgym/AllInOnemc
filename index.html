@@ -174,26 +174,41 @@ function status(message){
 }
 function actionScreen(label){
  if(currentCard)historyStack.push(currentCard);
- content.innerHTML='';
+ currentCard=null;content.innerHTML='';
  const panel=document.createElement('div');panel.className='dialog-preview';
  const heading=document.createElement('div');heading.className='dialog-title';heading.textContent=label;
- const copy=document.createElement('div');copy.className='dialog-copy';copy.textContent='Aktion in der Vorschau konfigurieren.';
- panel.append(heading,copy);content.appendChild(panel);
- const normalized=norm(label);
- const needsInput=/name|spieler|text|code|menge|betrag|preis|grund|nachricht|home|rang|item|preset|suche|grund|betrag|uberweis/.test(normalized);
- let input=null;
- if(needsInput){
-  const row=document.createElement('div');row.className='game-input-row';
-  input=document.createElement('input');input.type='text';input.placeholder=/spieler|name/.test(normalized)?'Name eingeben':/code/.test(normalized)?'Code eingeben':'Wert eingeben';
-  const reset=document.createElement('button');reset.type='button';reset.className='game-reset';reset.textContent='Reset';reset.addEventListener('click',()=>{input.value='';input.focus();status('Eingabe zurückgesetzt.');});
-  row.append(input,reset);content.appendChild(row);
+ const copy=document.createElement('div');copy.className='dialog-copy';copy.textContent='Wähle eine der verfügbaren Aktionen.';
+ const options=document.createElement('div');options.className='dialog-options';
+ const add=(name,detail,run)=>{const b=document.createElement('button');b.type='button';b.className='dialog-option game-action';b.innerHTML='<strong></strong><small></small>';b.querySelector('strong').textContent=name;b.querySelector('small').textContent=detail;b.addEventListener('click',run);options.appendChild(b);};
+ const key=norm(label);
+ if(/spawn/.test(key)){
+  add('Zum Spawn','Spawn-Unterseite öffnen',()=>showSubpage('Spawn','spawn','Der zentrale Server-Spawn.'));
+  add('Zurück zum Hauptmenü','Spieler-Menü öffnen',()=>{const t=findCard(['Spieler-Hauptmenü – /menu','AllInOneMC – Hauptmenü']);if(t)showCard(t);});
+ }else if(/rtp|zufalls|overworld|nether|end/.test(key)){
+  ['Overworld','Nether','End'].forEach(dim=>add(dim,'Zufalls-Teleport in dieser Dimension',()=>showSubpage(dim+' – RTP',dim.toLowerCase(),'Zufälliges Ziel in '+dim+'.')));
+  add('Zurück zum Hauptmenü','Spieler-Menü öffnen',()=>{const t=findCard(['Spieler-Hauptmenü – /menu','AllInOneMC – Hauptmenü']);if(t)showCard(t);});
+ }else if(/home/.test(key)){
+  add('Homes anzeigen','Gespeicherte Homes auswählen',()=>{const t=findCard(['Deine Homes']);if(t)showCard(t);});
+  add('Home hier setzen','Standard-Home „home“',()=>status('Im Plugin wird /sethome home ausgeführt.'));
+  add('Homes löschen','Home-Auswahl öffnen',()=>{const t=findCard(['Home löschen']);if(t)showCard(t);});
+ }else if(/spieler|target|nick/.test(key)){
+  add('Spieler auswählen','Spielerliste wird vom Server dynamisch geladen',()=>status('Die echte Spielerliste wird im Spiel dynamisch vom Server geladen.'));
+  add('Zurück','Vorheriges Menü',goBack);
+ }else if(/preset|report|atlas/.test(key)){
+  add('Spieler auswählen','Report-Ziel auswählen',()=>{const t=findCard(['Spieler melden']);if(t)showCard(t);});
+  add('Presets verwalten','Report-Vorlagen verwalten',()=>status('Im Plugin werden die gespeicherten TP- und Replay-Presets geladen.'));
+  add('Zurück','Vorheriges Menü',goBack);
+ }else if(/shop|verkauf|auktion|auftrag|item/.test(key)){
+  add('Menü öffnen','Passende Marktübersicht',()=>{const t=findCard(/auktion|ah/.test(key)?['Auktionshaus – /ah']: /auftrag/.test(key)?['Spieler-Aufträge']:['Server-Shop','Verkaufen']);if(t)showCard(t);});
+  add('Sortierung wechseln','Verfügbare Sortierungen',()=>status('Sortierung wird im echten Menü per Button durchgeschaltet.'));
+  add('Vorherige Seite','Zur vorherigen Ergebnisseite',()=>status('Vorherige Seite ausgewählt.'));
+  add('Nächste Seite','Zur nächsten Ergebnisseite',()=>status('Nächste Seite ausgewählt.'));
+ }else{
+  add('Menü öffnen','Zur passenden Plugin-Menüseite',()=>{const t=findCard([label]);if(t)showCard(t);else status('Für diese Aktion gibt es im aktuellen Plugin-Code keine eigene Unterseite.');});
+  add('Zurück','Vorheriges Menü',goBack);
  }
- const actions=document.createElement('div');actions.className='game-input-row';
- const run=document.createElement('button');run.type='button';run.className='game-reset';run.textContent='Aktion ausführen';
- run.addEventListener('click',()=>{const value=input?.value.trim();status(value?'„'+label+'“ mit Eingabe „'+value+'“ ausgewählt.':'„'+label+'“ ausgewählt. In dieser Website-Vorschau wird keine echte Serveraktion ausgeführt.');});
- const cancel=document.createElement('button');cancel.type='button';cancel.className='game-reset';cancel.textContent='Abbrechen';cancel.addEventListener('click',goBack);
- actions.append(run,cancel);content.appendChild(actions);
- back.style.visibility='visible';
+ panel.append(heading,copy,options);content.appendChild(panel);
+ back.style.visibility='visible';modal.classList.add('open');modal.setAttribute('aria-hidden','false');
 }
 function handleAction(btn){
  const label=btn.querySelector('strong')?.textContent.trim()||btn.textContent.trim(),l=norm(label);
@@ -224,27 +239,23 @@ function showSubpage(label,kind,description){
  const art=document.createElement('div');art.className='subpage-art '+kind;page.appendChild(art);
  const h=document.createElement('h2');h.textContent=label;page.appendChild(h);
  const p=document.createElement('p');p.textContent=description;page.appendChild(p);
- if(kind==='rtp'){
-  const grid=document.createElement('div');grid.className='subpage-actions';
-  ['Overworld','Nether','End'].forEach(name=>{const b=document.createElement('button');b.textContent=name;b.addEventListener('click',()=>showSubpage(name+' – RTP',name.toLowerCase(),'Zufälliges Ziel in '+name+'.'));grid.appendChild(b);});
-  page.appendChild(grid);
+ const actions=document.createElement('div');actions.className='subpage-actions';
+ const add=(name,detail,run)=>{const b=document.createElement('button');b.type='button';b.textContent=name;b.title=detail;b.addEventListener('click',run);actions.appendChild(b);};
+ if(kind==='rtp'||/rtp|zufalls/.test(norm(label))){
+  ['Overworld','Nether','End'].forEach(dim=>add(dim,'Dimension auswählen',()=>showSubpage(dim+' – RTP',dim.toLowerCase(),'Zufälliges Ziel in '+dim+'.')));
+  add('Zurück zum Hauptmenü','Spieler-Menü',()=>{const t=findCard(['Spieler-Hauptmenü – /menu','AllInOneMC – Hauptmenü']);if(t)showCard(t);});
+ }else if(/overworld|nether|end/.test(norm(label))){
+  add('Zufallsziel suchen','RTP in dieser Dimension',()=>status('Zufallsziel in '+label+' ausgewählt. Im echten Spiel startet hier der RTP-Teleport.'));
+  add('Andere Dimension','Zurück zur Dimensionsauswahl',()=>showSubpage('Zufalls-Teleport','rtp','Wähle eine Dimension.'));
+  add('Zurück zum Hauptmenü','Spieler-Menü',()=>{const t=findCard(['Spieler-Hauptmenü – /menu','AllInOneMC – Hauptmenü']);if(t)showCard(t);});
+ }else if(/spawn/.test(norm(label))){
+  add('Spawn-Informationen','Server-Spawn',()=>status('Du befindest dich in der Spawn-Vorschau.'));
+  add('Zum Hauptmenü','Spieler-Menü',()=>{const t=findCard(['Spieler-Hauptmenü – /menu','AllInOneMC – Hauptmenü']);if(t)showCard(t);});
  }else{
-  const actions=document.createElement('div');actions.className='subpage-actions';
-  let choices;
-  if(/spawn/i.test(label)){
-   choices=[['Spawn erkunden','spawn','Hier kannst du den Spawn-Bereich ansehen.'],['Zur Lobby','generic','Lobby-Unterseite geöffnet.'],['Spawn-Informationen','generic','Informationen zum Spawn.']];
-  }else if(/overworld|nether|end/i.test(label)){
-   choices=[['Zufallsziel suchen','generic','Ein zufälliges Ziel in dieser Dimension wurde ausgewählt.'],['Dimension wechseln','rtp','Wähle eine andere Dimension.'],['Teleport-Details','generic','Details zur Teleport-Auswahl.']];
-  }else{
-   choices=[['Optionen ansehen','generic','Weitere Optionen für '+label+'.'],['Details öffnen','generic','Details zu '+label+'.'],['Aktionen anzeigen','generic','Verfügbare Aktionen für '+label+'.']];
-  }
-  choices.forEach(([name,nextKind,detail])=>{
-   const b=document.createElement('button');b.type='button';b.textContent=name;
-   b.addEventListener('click',()=>showSubpage(name,nextKind,detail));actions.appendChild(b);
-  });
-  page.appendChild(actions);
+  add('Passendes Menü öffnen','Menüoptionen aus dem Plugin-Code',()=>{const t=findCard([label]);if(t)showCard(t);else status('Keine weitere Unterseite für diese Aktion im aktuellen Code vorhanden.');});
+  add('Zurück zum Hauptmenü','Spieler-Menü',()=>{const t=findCard(['Spieler-Hauptmenü – /menu','AllInOneMC – Hauptmenü']);if(t)showCard(t);});
  }
- content.appendChild(page);back.style.visibility='visible';modal.classList.add('open');modal.setAttribute('aria-hidden','false');
+ page.appendChild(actions);content.appendChild(page);back.style.visibility='visible';modal.classList.add('open');modal.setAttribute('aria-hidden','false');
 }
 function closeGame(){modal.classList.remove('open');modal.setAttribute('aria-hidden','true');historyStack=[];currentCard=null;}
 back.addEventListener('click',goBack);
