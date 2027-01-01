@@ -115,7 +115,7 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
         lobbyManager = new LobbyManager(this);
         WorldSpawnManager worldSpawnManager = new WorldSpawnManager();
         for (String name : new String[]{"spawn", "setspawn", "sethome", "home", "homes", "delhome", "rtp", "clan", "clanduel", "mace",
-                "fly", "god", "invsee", "echest", "ecsee", "trash", "ranks", "rank", "voice", "ah", "order", "orders", "kit",
+                "gm", "fly", "god", "invsee", "echest", "ecsee", "trash", "ranks", "rank", "voice", "ah", "order", "orders", "kit",
                 "ban", "punish", "banpreset", "banrank", "banhammer", "vanish", "hub", "lobby", "fakebase", "fakore", "money", "eco", "pay", "sell", "shop", "tpa", "tpahere", "tpaccept", "tpdeny", "code", "setcode", "menu", "bounty", "playtime", "sit", "lag", "crash", "nick", "unnick", "prank", "sudo", "control", "register", "login", "logout", "report", "atlas", "stats", "sign", "christmasitems", "ci", "settings", "sync", "hearts", "baby", "modenpc", "webadmin", "chan", "modmenu"}) {
             registerCommandBridge(name, List.of(), (sender, args) -> {
                 if (name.equals("fakebase") || name.equals("fakore")) worldSpawnManager.onCommand(sender, null, name, args);
@@ -213,6 +213,34 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
                     p.sendMessage(color("&7Gültig für 5 Minuten. Nur einmal verwendbar."));
                     p.sendMessage(color("&7Die Website-URL findest du in der Server-Konsole."));
                 }
+                return true;
+            }
+            case "gm" -> {
+                if (!(sender instanceof Player p)) {
+                    sender.sendMessage(color("&cDieser Befehl ist nur im Spiel verfügbar."));
+                    return true;
+                }
+                if (!p.hasPermission("minecraft.command.gamemode") && !p.isOp()) {
+                    p.sendMessage(color("&cDafür hast du keine Berechtigung."));
+                    return true;
+                }
+                if (args.length != 1) {
+                    p.sendMessage(color("&eNutzung: /gm <0|1|2|3|survival|creative|adventure|spectator>"));
+                    return true;
+                }
+                org.bukkit.GameMode mode = switch (args[0].toLowerCase(Locale.ROOT)) {
+                    case "0", "s", "survival" -> org.bukkit.GameMode.SURVIVAL;
+                    case "1", "c", "creative" -> org.bukkit.GameMode.CREATIVE;
+                    case "2", "a", "adventure" -> org.bukkit.GameMode.ADVENTURE;
+                    case "3", "sp", "spectator" -> org.bukkit.GameMode.SPECTATOR;
+                    default -> null;
+                };
+                if (mode == null) {
+                    p.sendMessage(color("&cUngültiger Spielmodus. Nutze 0, 1, 2 oder 3."));
+                    return true;
+                }
+                p.setGameMode(mode);
+                p.sendMessage(color("&aSpielmodus geändert zu &f" + mode.name().toLowerCase(Locale.ROOT) + "&a."));
                 return true;
             }
             case "menu" -> {
@@ -480,6 +508,7 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
 
     private String commandPermission(String name) {
         return switch (name) {
+            case "gm" -> "minecraft.command.gamemode";
             case "settings" -> "servertoolkit.command.settings";
             case "sync" -> "servertoolkit.sync";
             case "menu" -> "servertoolkit.menu.open";
