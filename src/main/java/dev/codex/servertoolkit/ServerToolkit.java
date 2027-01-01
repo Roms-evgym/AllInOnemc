@@ -148,7 +148,7 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
                 {"ss", "stopsound"}, {"sum", "summon"}, {"tg", "tag"}, {"te", "team"},
                 {"tmc", "teammsg"}, {"tp", "teleport"}, {"trg", "trigger"}, {"trw", "tellraw"},
                 {"wet", "weather"}, {"wb", "worldborder"}, {"wl", "whitelist"},
-                {"tit", "title"}, {"tm", "time"}, {"w", "tell"}, {"r", "msg"},
+                {"tit", "title"}, {"tm", "time"}, {"w", "tell"},
                 {"o", "op"}, {"do", "deop"}, {"kk", "kick"}, {"ls", "list"},
                 {"st", "stop"}, {"sa", "say"}, {"rl", "reload"}, {"pub", "publish"},
                 {"save", "save-all"}, {"son", "save-on"}, {"soff", "save-off"},
@@ -609,7 +609,6 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
             case "tit" -> "title";
             case "tm" -> "time";
             case "w" -> "tell";
-            case "r" -> "msg";
             case "o" -> "op";
             case "do" -> "deop";
             case "kk" -> "kick";
