@@ -76,7 +76,7 @@ public final class PopupMenuManager {
                 FloodgateApi api = FloodgateApi.getInstance();
                 if (api != null && api.isFloodgatePlayer(player.getUniqueId())) {
                     SimpleForm.Builder form = SimpleForm.builder().title("\uE000 AllInOneMC").content("§c§lA L L I N O N E M C\n§7" + description);
-                    for (MenuOption option : options) form.button("§c■ §a" + option.label());
+                    for (MenuOption option : options) form.button("§c■ §a│ §f" + option.label());
                     SimpleForm built = form.validResultHandler(response -> {
                         int selected = response.clickedButtonId();
                         if (selected >= 0 && selected < options.size()) options.get(selected).action().run();
@@ -139,7 +139,7 @@ public final class PopupMenuManager {
 
     public void showInfoDialog(Player player, String title, String description) {
         Dialog dialog = Dialog.create(builder -> builder.empty()
-                .base(DialogBase.builder(Component.text(title))
+                .base(DialogBase.builder(Component.text("\uE000").font(Key.key("allinonemc", "logo")).append(Component.text("  " + title)))
                         .body(List.of(DialogBody.plainMessage(Component.text(description))))
                         .build())
                 .type(DialogType.notice()));
@@ -165,8 +165,7 @@ public final class PopupMenuManager {
     }
 
     private Component optionLabel(String label) {
-        return icon(glyph(label).substring(0, 1)).append(
-                LegacyComponentSerializer.legacySection().deserialize(" " + label));
+        return LegacyComponentSerializer.legacySection().deserialize(label);
     }
 
     public record MenuOption(String label, String description, Runnable action) {}
