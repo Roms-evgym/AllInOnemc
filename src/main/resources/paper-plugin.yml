@@ -161,6 +161,12 @@ permissions:
   servertoolkit.god:
     description: Darf God-Modus aktivieren.
     default: op
+  servertoolkit.fly.others:
+    description: Darf den Fly-Modus anderer Spieler umschalten, auch ohne deren Fly-Berechtigung.
+    default: op
+  servertoolkit.god.others:
+    description: Darf den God-Modus anderer Spieler umschalten, auch ohne deren God-Berechtigung.
+    default: op
   servertoolkit.rank.owner:
     default: false
   servertoolkit.rank.admin:
