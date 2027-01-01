@@ -123,6 +123,27 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
             });
         }
         registerCommandBridge("servers", List.of("servermenu"), (sender, args) -> onCommand(sender, null, "servers", args));
+        // Shortcuts for Minecraft vanilla commands. Namespaced dispatch preserves the original command and its permission checks.
+        String[][] vanillaShortcuts = {
+                {"adv", "advancement"}, {"attr", "attribute"}, {"bbar", "bossbar"},
+                {"clr", "clear"}, {"cln", "clone"}, {"dmg", "damage"}, {"dat", "data"},
+                {"dp", "datapack"}, {"dbg", "debug"}, {"dgm", "defaultgamemode"},
+                {"diff", "difficulty"}, {"ef", "effect"}, {"ench", "enchant"},
+                {"ex", "execute"}, {"xp", "experience"}, {"fl", "fill"}, {"force", "forceload"},
+                {"fn", "function"}, {"gm", "gamemode"}, {"gr", "gamerule"}, {"g", "give"},
+                {"it", "item"}, {"ki", "kill"}, {"lc", "locate"}, {"lt", "loot"},
+                {"mmsg", "msg"}, {"par", "particle"}, {"plc", "place"}, {"ps", "playsound"},
+                {"rand", "random"}, {"rcp", "recipe"}, {"rd", "ride"}, {"sch", "schedule"},
+                {"scb", "scoreboard"}, {"sb", "setblock"}, {"sw", "setworldspawn"},
+                {"spn", "spawnpoint"}, {"spec", "spectate"}, {"spr", "spreadplayers"},
+                {"ss", "stopsound"}, {"sum", "summon"}, {"tg", "tag"}, {"te", "team"},
+                {"tmc", "teammsg"}, {"tp", "teleport"}, {"trg", "trigger"}, {"trw", "tellraw"},
+                {"wet", "weather"}, {"wb", "worldborder"}, {"wl", "whitelist"},
+                {"tit", "title"}, {"tm", "time"}, {"w", "tell"}, {"r", "w"}
+        };
+        for (String[] shortcut : vanillaShortcuts) {
+            registerVanillaShortcut(shortcut[0], shortcut[1]);
+        }
         webDashboardManager = new WebDashboardManager(this);
         getLogger().info("ServerToolkit gestartet im " + (lobbyMode ? "LOBBY" : babyMode ? "BABY" : lifestealMode ? "LIFESTEAL" : "SURVIVAL") + "-Modus.");
     }
@@ -462,6 +483,21 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
             target.chat(action);
             sender.sendMessage(color("&aChatnachricht als &f" + target.getName() + " &agesendet."));
         }
+    }
+
+    private void registerVanillaShortcut(String shortcut, String vanillaCommand) {
+        registerCommandBridge(shortcut, List.of(), (sender, args) -> {
+            StringBuilder commandLine = new StringBuilder("minecraft:").append(vanillaCommand);
+            for (String arg : args) {
+                commandLine.append(' ');
+                if (arg.chars().anyMatch(Character::isWhitespace) || arg.indexOf('"') >= 0) {
+                    commandLine.append('"').append(arg.replace("\\\\", "\\\\\\\\").replace("\"", "\\\\\"")).append('"');
+                } else {
+                    commandLine.append(arg);
+                }
+            }
+            getServer().dispatchCommand(sender, commandLine.toString());
+        });
     }
 
     private void registerCommandBridge(String name, java.util.Collection<String> aliases,
