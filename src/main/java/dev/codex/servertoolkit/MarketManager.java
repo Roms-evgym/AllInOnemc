@@ -234,10 +234,50 @@ public final class MarketManager implements CommandExecutor, Listener {
             player.sendMessage(color("&cHalte zuerst das gewünschte Auftrags-Item (auch Custom-Items) in der Haupthand.")); return;
         }
         sample = sample.clone(); sample.setAmount(1);
-        pendingInput.put(player.getUniqueId(), new PendingMarketInput("order_amount", sample, 0));
-        player.closeInventory();
-        player.sendMessage(color("&eWie viele &f" + itemLabel(sample) + " &esoll der Auftrag enthalten? (1–2304)"));
-        player.sendMessage(color("&7Abbrechen mit &cabbrechen&7."));
+        ItemStack selectedItem = sample;
+        List<PopupMenuManager.MenuOption> options = new ArrayList<>();
+        for (int amount : new int[]{1, 16, 32, 64, 128, 256, 512, 1024, 2304}) {
+            options.add(new PopupMenuManager.MenuOption("§a" + amount + " Stück",
+                    "Auftrag für " + amount + "× " + itemLabel(selectedItem) + " erstellen",
+                    () -> askOrderReward(player, selectedItem, amount)));
+        }
+        options.add(new PopupMenuManager.MenuOption("§eCustom",
+                "Eigene Menge von 1 bis 2304 eingeben",
+                () -> {
+                    boolean shown = plugin.popupMenuManager().showInputDialog(player, "Eigene Menge",
+                            "Wie viele " + itemLabel(selectedItem) + "? (1–2304)", "Menge", 4,
+                            value -> {
+                                int amount;
+                                try { amount = Integer.parseInt(value); }
+                                catch (NumberFormatException exception) {
+                                    player.sendMessage(color("&cBitte gib eine gültige ganze Zahl ein.")); return;
+                                }
+                                if (amount < 1 || amount > 2304) {
+                                    player.sendMessage(color("&cErlaubt sind 1 bis 2304 Items.")); return;
+                                }
+                                askOrderReward(player, selectedItem, amount);
+                            });
+                    if (!shown) {
+                        pendingInput.put(player.getUniqueId(), new PendingMarketInput("order_amount", selectedItem, 0));
+                        player.sendMessage(color("&eEigene Menge (1–2304) eingeben; Abbrechen mit &cabbrechen&e."));
+                    }
+                }));
+        plugin.popupMenuManager().showMenu(player, "Auftragsmenge",
+                itemLabel(selectedItem) + " · Menge per Klick auswählen", options);
+    }
+
+    private void askOrderReward(Player player, ItemStack item, int amount) {
+        boolean shown = plugin.popupMenuManager().showInputDialog(player, "Stückpreis",
+                amount + "× " + itemLabel(item) + " · Coins pro Stück", "Coins pro Stück", 12,
+                value -> {
+                    double price = parsePrice(value);
+                    if (price <= 0) { player.sendMessage(color("&cDer Stückpreis muss größer als 0 sein.")); return; }
+                    createOrderFromItem(player, item, amount, price);
+                });
+        if (!shown) {
+            pendingInput.put(player.getUniqueId(), new PendingMarketInput("order_reward", item, amount));
+            player.sendMessage(color("&eGib den Stückpreis ein (z. B. 1k, 1m, 1B oder 1t)."));
+        }
     }
 
     private void handleMarketInput(Player player, PendingMarketInput input, String text) {
@@ -258,8 +298,7 @@ public final class MarketManager implements CommandExecutor, Listener {
                 pendingInput.put(player.getUniqueId(), input);
                 return;
             }
-            pendingInput.put(player.getUniqueId(), new PendingMarketInput("order_reward", input.item, amount));
-            player.sendMessage(color("&eWie viele Coins möchtest du pro Stück anbieten?"));
+            askOrderReward(player, input.item, amount);
             return;
         }
         if (input.type.equals("order_reward")) {
