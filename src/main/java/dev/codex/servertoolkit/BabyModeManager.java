@@ -130,10 +130,17 @@ public final class BabyModeManager implements Listener {
     }
 
     private void openRoleMenu(Player player) {
-        Inventory inv = Bukkit.createInventory(new RoleHolder(), 9, ChatColor.DARK_PURPLE + "BABY – Rolle wählen");
-        inv.setItem(2, named(Material.TOTEM_OF_UNDYING, "&d&lBABY", "&7Versuche zu sterben!", "&eKlicken zum Auswählen"));
-        inv.setItem(6, named(Material.GOLDEN_APPLE, "&6&lERWACHSENER", "&7Rette die Babys!", "&eKlicken zum Auswählen"));
-        player.openInventory(inv);
+        List<PopupMenuManager.MenuOption> options = List.of(
+                new PopupMenuManager.MenuOption("§d§lBABY", "Versuche zu sterben!", () -> chooseRole(player, Role.BABY)),
+                new PopupMenuManager.MenuOption("§a§lERWACHSENER", "Rette die Babys!", () -> chooseRole(player, Role.ADULT)));
+        plugin.popupMenuManager().showMenu(player, "BABY – Rolle wählen", "Wähle deine Rolle durch Anklicken.", options);
+    }
+
+    private void chooseRole(Player player, Role role) {
+        if (roundStarted) { makeSpectator(player); return; }
+        roles.put(player.getUniqueId(), role);
+        player.sendMessage(color(role == Role.BABY ? "&dDu bist ein BABY! Versuche zu sterben." : "&6Du bist ERWACHSEN! Rette die Babys."));
+        checkLobby();
     }
 
     private ItemStack named(Material material, String name, String... lore) {
@@ -420,11 +427,20 @@ public final class BabyModeManager implements Listener {
             player.sendMessage(color("&cNur Babys dürfen diese Waschmaschine benutzen."));
             return;
         }
-        Inventory inv = Bukkit.createInventory(null, 27, ChatColor.AQUA + "BABY-Gerät");
-        inv.setItem(10, named(Material.WATER_BUCKET, "&b&lAktivieren", "&7Starte das Gerät."));
-        inv.setItem(13, named(Material.REDSTONE, "&c&lTurbo-Modus", "&7Aktiviere den Spezialmodus."));
-        inv.setItem(16, named(Material.LIME_DYE, "&a&lFertig", "&7Schließe die Bedienung."));
-        player.openInventory(inv);
+        List<PopupMenuManager.MenuOption> options = List.of(
+                new PopupMenuManager.MenuOption("§aAktivieren", "Gerät aktivieren", () -> {
+                    player.playSound(player.getLocation(), org.bukkit.Sound.BLOCK_BUBBLE_COLUMN_UPWARDS_INSIDE, 1f, 1.2f);
+                    player.sendMessage(color("&bDas Gerät wurde aktiviert!"));
+                    player.addPotionEffect(new PotionEffect(PotionEffectType.SPEED, 20 * 8, 0));
+                }),
+                new PopupMenuManager.MenuOption("§cTurbo-Modus", "Spezialmodus aktivieren", () -> {
+                    player.playSound(player.getLocation(), org.bukkit.Sound.BLOCK_PISTON_EXTEND, 1f, 1f);
+                    player.sendMessage(color("&dTurbo-Modus aktiviert!"));
+                    player.addPotionEffect(new PotionEffect(PotionEffectType.JUMP_BOOST, 20 * 10, 1));
+                }),
+                new PopupMenuManager.MenuOption("§7Schließen", "Bedienung schließen", () -> {}));
+        plugin.popupMenuManager().showMenu(player, "BABY-Gerät", "Wähle eine Funktion.", options);
+
     }
 
     @EventHandler public void onBabyDeviceClick(InventoryClickEvent event) {
