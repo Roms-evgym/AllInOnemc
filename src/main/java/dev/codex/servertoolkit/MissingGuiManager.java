@@ -52,15 +52,9 @@ final class MissingGuiManager implements Listener {
         mainOption(p,o,"Anfrage ablehnen","tpdeny",null);
         mainOption(p,o,"Zum Spawn","spawn",null);
         mainOption(p,o,"Code einlösen","code",null);
-        mainOption(p,o,"Codes erstellen","setcode","servertoolkit.code.create");
-        mainOption(p,o,"Fly umschalten","fly",null);
-        mainOption(p,o,"God-Modus","god",null);
         mainOption(p,o,"Hinsetzen / Aufstehen","sit",null);
         mainOption(p,o,"Zur Lobby","hub",null);
         mainOption(p,o,"Eigene Enderchest","echest",null);
-        mainOption(p,o,"Banhammer-Menü","banhammer","servertoolkit.ban.manage");
-        mainOption(p,o,"Lag-Simulation","lag","servertoolkit.lag");
-        mainOption(p,o,"Crash-Simulation","crash","servertoolkit.crash");
         mainOption(p,o,"Shop","shop",null);
         mainOption(p,o,"Verkaufen","sell",null);
         mainOption(p,o,"Clans","clan",null);
@@ -68,26 +62,49 @@ final class MissingGuiManager implements Listener {
         mainOption(p,o,"Ränge","ranks",null);
         mainOption(p,o,"Auktionshaus","ah",null);
         mainOption(p,o,"Aufträge","orders",null);
-        mainOption(p,o,"Clan-Duell starten","clanduel","servertoolkit.clanduel");
-        mainOption(p,o,"Fakebase platzieren","fakebase","servertoolkit.admin");
-        option(o,"Fake-Erzader","Erztyp und Anzahl eingeben",() -> prompt(p,"fakore","Gib Erztyp und optionale Anzahl ein (z. B. DIAMOND_ORE 8):"));
         mainOption(p,o,"Mace","mace",null);
         mainOption(p,o,"Server wechseln","servers",null);
         mainOption(p,o,"Voice-Chat","voice",null);
         mainOption(p,o,"Nick & Skin","nick",null);
         mainOption(p,o,"Prank-Einstellungen","prank",null);
-        mainOption(p,o,"Ban-Rechte","banrank","servertoolkit.ban.manage");
-        mainOption(p,o,"Ban-Presets","banpreset","servertoolkit.ban.manage");
-        mainOption(p,o,"Spieler-Inventar ansehen","invsee","servertoolkit.staff");
-        mainOption(p,o,"Spieler-Enderchest ansehen","ecsee","servertoolkit.staff");
+        mainOption(p,o,"Spieler melden","report",null);
         mainOption(p,o,"Gegenstand entsorgen","trash",null);
+        option(o,"Schließen","Menü schließen",() -> {});
+        show(p,"AllInOneMC – Hauptmenü","Spieler-Funktionen auswählen oder einen Spieler melden.",o);
+    }
+
+    void openModMenu(Player p) {
+        if (!p.hasPermission("servertoolkit.modmenu")) {
+            p.sendMessage("§cDu darfst das Moderationsmenü nicht öffnen.");
+            return;
+        }
+        List<PopupMenuManager.MenuOption> o = new ArrayList<>();
         mainOption(p,o,"Spieler bannen","ban","servertoolkit.ban");
         mainOption(p,o,"Spieler bestrafen","punish","servertoolkit.ban");
+        mainOption(p,o,"Ban-Rechte verwalten","banrank","servertoolkit.ban.manage");
+        mainOption(p,o,"Ban-Presets verwalten","banpreset","servertoolkit.ban.manage");
+        mainOption(p,o,"Banhammer","banhammer","servertoolkit.ban.manage");
         mainOption(p,o,"Vanish","vanish","servertoolkit.vanish");
+        mainOption(p,o,"Spieler-Inventar ansehen","invsee","servertoolkit.staff");
+        mainOption(p,o,"Spieler-Enderchest ansehen","ecsee","servertoolkit.staff");
+        mainOption(p,o,"Atlas – Reports ansehen","atlas","atlas.view");
+        mainOption(p,o,"Report-Presets verwalten","report preset","atlas.report.manage");
         mainOption(p,o,"Admin-Geldverwaltung","eco","servertoolkit.eco.admin");
+        mainOption(p,o,"Fly umschalten","fly","servertoolkit.fly");
+        mainOption(p,o,"God-Modus","god","servertoolkit.god");
+        mainOption(p,o,"Lag-Simulation","lag","servertoolkit.lag");
+        mainOption(p,o,"Crash-Simulation","crash","servertoolkit.crash");
         mainOption(p,o,"Spawn setzen","setspawn","servertoolkit.admin");
-        option(o,"Schließen","Menü schließen",() -> {});
-        show(p,"AllInOneMC – Hauptmenü","Wähle eine Funktion aus.",o);
+        mainOption(p,o,"Clan-Duell starten","clanduel","servertoolkit.clanduel");
+        mainOption(p,o,"Fakebase platzieren","fakebase","servertoolkit.admin");
+        option(o,"Fake-Erzader","Erztyp und Anzahl eingeben",() -> prompt(p,"fakore","Gib Erztyp und optionale Anzahl ein (z. B. DIAMOND_ORE 8):"));
+        mainOption(p,o,"Belohnungscodes erstellen","setcode","servertoolkit.code.create");
+        option(o,"Hauptmenü","Zurück zu den Spieler-Funktionen",() -> openMain(p));
+        if (o.size() == 1) {
+            p.sendMessage("§cFür dich sind keine Moderationsfunktionen freigeschaltet.");
+            return;
+        }
+        show(p,"AllInOneMC – Mod-Menü","Moderation und Staff-Werkzeuge.",o);
     }
 
     void openStats(Player p) {
