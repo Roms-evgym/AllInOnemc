@@ -238,6 +238,7 @@ commands:
   ci:
     description: Öffnet die Weihnachtsitem-Liste.
     usage: /ci
+    aliases: [xci]
   vanish:
     description: Schaltet Vanish um oder öffnet die Sichtbarkeits-GUI.
     usage: /vanish [gui|visibility <Zuschauer-Rang> <Vanish-Rang|*> <on|off>]
@@ -249,19 +250,23 @@ commands:
   pay:
     description: Sendet Geld an einen Spieler.
     usage: /pay <Spieler> <Betrag>
+    aliases: [p]
   eco:
     description: Admin-Befehle für die ServerToolkit-Economy.
     usage: /eco <give|take|set> <Spieler> <Betrag>
+    aliases: [ea]
   hub:
     description: Wechselt über den Proxy zur Lobby.
     usage: /hub
+    aliases: [hb]
   lobby:
     description: Wechselt über den Proxy zur Lobby.
     usage: /lobby
+    aliases: [lb]
   servers:
     description: Öffnet in der Lobby die Serverauswahl.
     usage: /servers
-    aliases: [servermenu]
+    aliases: [servermenu, sv]
   sit:
     description: Setzt dich auf den Boden oder lässt dich aufstehen.
     usage: /sit [off]
@@ -269,15 +274,19 @@ commands:
     description: Kontrolliert einen anderen Spieler.
     usage: /control <Spieler|inv|ec|stop>
     permission: servertoolkit.control
+    aliases: [ctrl]
   fakebase:
     description: Platziert eine kleine Fakebase vor dir.
     usage: /fakebase
     permission: servertoolkit.admin
+    aliases: [fb]
   fakore:
     description: Platziert eine konfigurierbare Erzader unter dir.
     usage: /fakore <erz> [anzahl]
     permission: servertoolkit.admin
+    aliases: [fo]
   sync:
+    aliases: [sy]
     description: Synchronisiert einen einzelnen Datentyp zwischen Netzwerkservern.
     usage: /sync <rank|ranksettings|codes|clan|settings|money|bounty|stats> <Quellserver> <Zielserver>
     permission: servertoolkit.sync
