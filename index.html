@@ -33,6 +33,9 @@ h1{margin:0;font-size:clamp(38px,8vw,78px);font-weight:1000;letter-spacing:-3px;
 .tabs{position:relative;margin:22px 0 0;display:flex;justify-content:center;gap:10px;flex-wrap:wrap}.tab-button{cursor:pointer;border:1px solid #35dfff;background:#081a35;color:#eafaff;border-radius:10px;padding:12px 20px;font-weight:900;font-size:14px}.tab-button[aria-selected="true"]{background:#123d60;box-shadow:0 0 16px #13cfff66;color:#fff}.tab-panel{position:relative;margin-top:12px;padding:20px;border:1px solid #3475b9;border-radius:16px;background:#071329;color:#edf6ff;line-height:1.55}.tab-panel h2{color:#35dfff;margin:0 0 12px}.tab-panel h3{color:#c78aff;margin:18px 0 6px}.tab-panel ul,.tab-panel ol{padding-left:22px;margin:6px 0}.tab-panel li{margin:4px 0}.tab-panel[hidden]{display:none}
 
 .menu-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin-top:18px}.menu-card{border:1px solid #3b8fbd;border-radius:16px;padding:16px;background:linear-gradient(145deg,#10264a,#071225);box-shadow:0 0 15px #00cfff18;min-width:0}.menu-card h3{margin:0 0 6px;color:#42e4ff;font-size:19px}.menu-card .menu-desc{color:#cbd9f1;font-size:13px;margin:0 0 12px}.dialog-preview{border:2px solid #35ee68;border-radius:4px;padding:18px 16px 16px;background:linear-gradient(180deg,#8b1725,#4b0b14);box-shadow:0 0 12px #35ee6840,inset 0 0 0 1px #0b3619;max-width:620px;margin:0 auto}.dialog-title{display:flex;align-items:center;gap:10px;font-weight:700;color:#fff;font-size:16px;border-bottom:2px solid #35ee68;padding-bottom:12px;margin-bottom:12px;text-shadow:1px 1px #111}.rp-logo-img{display:inline-block;width:48px;height:48px;max-height:48px;object-fit:contain;image-rendering:auto;flex:0 0 auto;filter:drop-shadow(0 2px 3px #0009)}.dialog-copy{font-size:13px;color:#e0e2e5;margin-bottom:14px;line-height:1.45}.dialog-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.dialog-option{background:linear-gradient(180deg,#a52332,#68111d);border:1px solid #35ee68;border-radius:3px;padding:9px 10px;min-height:42px;box-shadow:inset 0 1px 0 #ffffff18,0 0 5px #35ee6830}.dialog-option strong{display:block;color:#f4fff6;font-size:12px;font-weight:700;text-shadow:1px 1px #17231b}.dialog-option small{display:block;color:#c5d7ca;font-size:10px;line-height:1.25;margin-top:3px}.dialog-option.good{background:linear-gradient(180deg,#a52332,#68111d);border-color:#35ee68}.dialog-option.good strong{color:#eaffef}.dialog-option.bad{background:linear-gradient(180deg,#a52332,#68111d);border-color:#35ee68}.dialog-option.bad strong{color:#fff0f0}.dialog-option.neutral{background:linear-gradient(180deg,#a52332,#68111d);border-color:#35ee68}.dialog-option.input{grid-column:1/-1;border:1px solid #35ee68;background:#68111d;color:#fff;box-shadow:inset 0 1px 3px #0008}.inventory-preview{background:linear-gradient(180deg,#8b1725,#4b0b14);border:2px solid #35ee68;border-radius:5px;padding:10px;box-shadow:inset 0 0 0 1px #0b3619,0 0 12px #35ee6840;max-width:520px;margin:0 auto}.inventory-title{color:#f3f3f3;font-weight:700;font-size:13px;margin:0 0 8px;text-shadow:1px 1px #111}.inventory-grid{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:3px}.inv-slot{aspect-ratio:1;min-width:0;border:1px solid #35ee68;border-radius:2px;background:linear-gradient(145deg,#a52332,#68111d);display:flex;align-items:center;justify-content:center;text-align:center;color:#e5e7eb;font-size:8px;font-weight:700;line-height:1.05;padding:2px;box-shadow:inset 1px 1px #ffffff12}.inv-slot.frame{background:linear-gradient(145deg,#8b252d,#57151c);border-color:#c94750;color:#ffdfe1}.inv-slot.good{background:linear-gradient(145deg,#247d48,#14502f);border-color:#43bd72;color:#eaffef}.inv-slot.bad{background:linear-gradient(145deg,#8b3038,#581c25);border-color:#df5660;color:#fff0f0}.inv-slot.gold{background:linear-gradient(145deg,#86621e,#514014);border-color:#c89a38;color:#fff2c7}.inventory-legend{font-size:10px;color:#b8c2c8;margin-top:8px}.market-section{grid-column:1/-1;color:#78e99c}.market-caption{color:#cbd9f1;font-size:11px;margin:8px 0 0}.menu-note{margin-top:12px;color:#9eb3d1;font-size:11px}.menu-section-label{grid-column:1/-1;color:#c78aff;font-size:13px;font-weight:900;letter-spacing:1.4px;text-transform:uppercase;margin:8px 0 -7px}@media(max-width:560px){.menu-cards{grid-template-columns:1fr}.menu-card{padding:12px}}
+
+/* Interactive in-game menu simulator */
+.menu-card{cursor:default}.game-open{display:block;width:100%;margin-top:10px;padding:10px 12px;border:2px solid #35ee68;border-radius:4px;background:#74121e;color:#fff;font-weight:800;cursor:pointer}.game-open:hover,.dialog-option:hover{filter:brightness(1.25);transform:translateY(-1px)}.dialog-option{width:100%;text-align:left;color:inherit;cursor:pointer;font:inherit}.game-modal{position:fixed;inset:0;z-index:9999;background:#000c;display:none;align-items:center;justify-content:center;padding:16px}.game-modal.open{display:flex}.game-window{width:min(620px,100%);max-height:90vh;overflow:auto;padding:16px;background:linear-gradient(180deg,#8b1725,#4b0b14);border:3px solid #35ee68;box-shadow:0 0 0 2px #071b0d,0 18px 60px #000b}.game-top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}.game-back,.game-reset,.game-close{border:2px solid #35ee68;background:#71121d;color:#fff;padding:8px 12px;font-weight:800;cursor:pointer}.game-window .dialog-preview{max-width:none;margin:0}.game-window .dialog-option{min-height:48px}.game-input-row{display:flex;gap:8px;margin-top:12px}.game-input-row input{min-width:0;flex:1;padding:11px;background:#30080d;border:2px solid #35ee68;color:#fff;font-size:15px}.game-hint{color:#f5d7da;font-size:12px;margin-top:7px}.game-status{margin-top:10px;padding:9px;border:1px solid #35ee68;background:#33090f;color:#fff;font-size:13px}.game-window .rp-logo-img{width:52px;height:52px}
 </style>
 </head>
 <body><main class="poster">
@@ -124,4 +127,69 @@ function activateTab(tab){tabs.forEach(t=>t.setAttribute('aria-selected',String(
 tabs.forEach(tab=>tab.addEventListener('click',()=>activateTab(tab)));
 activateTab(document.getElementById('update-tab'));
 </script>
-</body></html>
+<div class="game-modal" id="game-modal" aria-hidden="true"><div class="game-window" role="dialog" aria-modal="true" aria-label="AllInOneMC Menü"><div class="game-top"><button class="game-back" type="button">← Zurück</button><button class="game-close" type="button">✕ Schließen</button></div><div id="game-content"></div></div></div>
+<script>
+const tabs=Array.from(document.querySelectorAll('[role="tab"]'));
+const panels=Array.from(document.querySelectorAll('[role="tabpanel"]'));
+function activateTab(tab){tabs.forEach(t=>t.setAttribute('aria-selected',String(t===tab)));panels.forEach(p=>{p.hidden=p.id!==tab.getAttribute('aria-controls');});}
+tabs.forEach(tab=>tab.addEventListener('click',()=>activateTab(tab)));
+activateTab(document.getElementById('update-tab'));
+
+const modal=document.getElementById('game-modal'), content=document.getElementById('game-content');
+const back=modal.querySelector('.game-back');
+let historyStack=[], currentCard=null;
+const titleOf=card=>card.querySelector('h3')?.textContent.trim()||'Menü';
+function showCard(card,push=true){
+ if(!card)return;
+ if(push&&currentCard)historyStack.push(currentCard);
+ currentCard=card;
+ const preview=card.querySelector('.dialog-preview');
+ content.innerHTML='';
+ const clone=preview.cloneNode(true);
+ clone.querySelectorAll('.dialog-option').forEach(el=>{
+   const btn=document.createElement('button');btn.type='button';btn.className=el.className+' game-action';btn.innerHTML=el.innerHTML;el.replaceWith(btn);
+ });
+ content.appendChild(clone);
+ const heading=document.createElement('div');heading.className='game-hint';heading.textContent='AllInOneMC · Interaktive Menü-Vorschau';content.appendChild(heading);
+ addInputIfNeeded(card,clone);
+ content.querySelectorAll('.game-action').forEach(btn=>btn.addEventListener('click',()=>handleAction(btn)));
+ back.style.visibility=historyStack.length?'visible':'hidden';
+ modal.classList.add('open');modal.setAttribute('aria-hidden','false');
+}
+function addInputIfNeeded(card,clone){
+ const name=titleOf(card).toLowerCase();
+ if(name.includes('eingabe')||name.includes('menge')||name.includes('versteigern')||name.includes('auftrag erstellen')){
+  const row=document.createElement('div');row.className='game-input-row';
+  const input=document.createElement('input');input.type='text';input.placeholder='Text oder Wert eingeben';input.id='game-text-input';
+  const reset=document.createElement('button');reset.type='button';reset.className='game-reset';reset.textContent='Reset';
+  reset.addEventListener('click',()=>{input.value='';input.focus();});
+  row.append(input,reset);content.appendChild(row);
+  const hint=document.createElement('div');hint.className='game-hint';hint.textContent='Reset leert das Eingabefeld.';content.appendChild(hint);
+ }
+}
+function findCard(keys){
+ const cards=[...document.querySelectorAll('#menus-panel .menu-card')];
+ const normalized=s=>s.toLowerCase().replace(/[^a-z0-9äöüß]/g,'');
+ return cards.find(c=>keys.some(k=>normalized(titleOf(c)).includes(normalized(k))));
+}
+function handleAction(btn){
+ const label=btn.querySelector('strong')?.textContent.trim()||btn.textContent.trim();
+ const l=label.toLowerCase();
+ const routes=[
+  [/statistik|stats/,'Statistiken'],[/geld|überweis|guthaben/,'Geld & Überweisen'],[/home/,'Deine Homes'],[/einstellung/,'Einstellungen'],[/zufalls|overworld|nether|^end$/,'Zufalls-Teleport'],[/nick|skin/,'Nick & Skin'],[/prank/,'Prank-Einstellungen'],[/melden|report/,'Spieler melden'],[/shop/,'Server-Shop'],[/verkauf|verkaufen/,'Verkaufen'],[/auktion|ah/,'Auktionshaus'],[/auftrag|items verkaufen/,'Spieler-Aufträge'],[/clan/,'Clans'],[/kit/,'Kits'],[/weihnacht|sammlung/,'Weihnachts-Sammlung'],[/preset/,'Spieler melden'],[/spieler auswählen|spieler suchen/,'Spieler auswählen'],[/eigenes item|item versteigern/,'Item versteigern'],[/menge/,'Auftragsmenge'],[/zurück|hauptmenü/,'AllInOneMC – Hauptmenü']
+ ];
+ for(const [re,key] of routes){if(re.test(l)){const target=findCard([key]);if(target){showCard(target);return;}}}
+ let status=content.querySelector('.game-status');if(!status){status=document.createElement('div');status.className='game-status';content.appendChild(status);}
+ status.textContent='Ausgewählt: '+label+' · Diese Vorschau führt keine echte Serveraktion aus.';
+}
+function closeGame(){modal.classList.remove('open');modal.setAttribute('aria-hidden','true');historyStack=[];currentCard=null;}
+back.addEventListener('click',()=>{const prev=historyStack.pop();if(prev)showCard(prev,false);else closeGame();});
+modal.querySelector('.game-close').addEventListener('click',closeGame);
+modal.addEventListener('click',e=>{if(e.target===modal)closeGame();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeGame();});
+document.querySelectorAll('#menus-panel .menu-card').forEach(card=>{
+ const open=document.createElement('button');open.type='button';open.className='game-open';open.textContent='▶ Im Spiel öffnen';
+ open.addEventListener('click',()=>{historyStack=[];showCard(card,false);});
+ card.appendChild(open);
+});
+</script></body></html>
