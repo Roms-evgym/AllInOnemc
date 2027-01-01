@@ -406,7 +406,7 @@ public final class MarketManager implements CommandExecutor, Listener {
         ConfigurationSection orders = data.getConfigurationSection("orders");
         if (orders != null) {
             List<String> ids = new ArrayList<>(orders.getKeys(false));
-            ids.sort(Comparator.comparingInt(Integer::parseInt).reversed());
+            ids.sort((left, right) -> Integer.compare(Integer.parseInt(right), Integer.parseInt(left)));
             for (String id : ids) {
                 String path = "orders." + id;
                 if (!data.getString(path + ".owner", "").equals(player.getUniqueId().toString())) continue;
