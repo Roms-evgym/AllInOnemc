@@ -47,6 +47,27 @@ public final class EconomyManager {
         return format.format(balance(uuid)) + " " + plugin.getConfig().getString("economy.currency-name", "Coins");
     }
 
+    /** Compact display for scoreboards and other narrow UI surfaces. */
+    public String compactFormatted(UUID uuid) {
+        BigDecimal value = balance(uuid);
+        BigDecimal abs = value.abs();
+        String suffix = "";
+        BigDecimal divisor = BigDecimal.ONE;
+        if (abs.compareTo(new BigDecimal("1000000000000000000")) >= 0) {
+            suffix = "t"; divisor = new BigDecimal("1000000000000000000");
+        } else if (abs.compareTo(new BigDecimal("1000000000000")) >= 0) {
+            suffix = "B"; divisor = new BigDecimal("1000000000000");
+        } else if (abs.compareTo(new BigDecimal("1000000")) >= 0) {
+            suffix = "m"; divisor = new BigDecimal("1000000");
+        } else if (abs.compareTo(new BigDecimal("1000")) >= 0) {
+            suffix = "k"; divisor = new BigDecimal("1000");
+        }
+        BigDecimal shown = value.divide(divisor, 2, RoundingMode.HALF_UP).stripTrailingZeros();
+        java.text.DecimalFormat compact = new java.text.DecimalFormat("0.##",
+                java.text.DecimalFormatSymbols.getInstance(Locale.GERMANY));
+        return compact.format(shown) + suffix + " " + plugin.getConfig().getString("economy.currency-name", "Coins");
+    }
+
     public boolean has(UUID uuid, double amount) {
         BigDecimal requested = amount(BigDecimal.valueOf(amount));
         return requested.signum() >= 0 && balance(uuid).compareTo(requested) >= 0;
