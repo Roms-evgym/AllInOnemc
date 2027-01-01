@@ -401,6 +401,31 @@ public final class MarketManager implements CommandExecutor, Listener {
             new PopupMenuManager.MenuOption("§7Lieferungen abholen","Erfüllte Aufträge abholen",()->claimOrderItems(player))));
     }
 
+    private void openMyOrders(Player player) {
+        List<PopupMenuManager.MenuOption> options = new ArrayList<>();
+        ConfigurationSection orders = data.getConfigurationSection("orders");
+        if (orders != null) {
+            List<String> ids = new ArrayList<>(orders.getKeys(false));
+            ids.sort(Comparator.comparingInt(Integer::parseInt).reversed());
+            for (String id : ids) {
+                String path = "orders." + id;
+                if (!data.getString(path + ".owner", "").equals(player.getUniqueId().toString())) continue;
+                String item = data.getString(path + ".material", "Item");
+                int amount = data.getInt(path + ".amount");
+                double unit = data.getDouble(path + ".unitPrice");
+                options.add(new PopupMenuManager.MenuOption("§c#" + id + " · " + amount + "× " + item,
+                        unit + " Coins/Stück · Auftrag abbrechen und Guthaben zurückholen",
+                        () -> {
+                            cancelOrder(player, new String[]{"cancel", id});
+                            openMyOrders(player);
+                        }));
+            }
+        }
+        if (options.isEmpty()) options.add(new PopupMenuManager.MenuOption("§7Keine offenen Aufträge", "Du hast derzeit keine eigenen Aufträge.", () -> {}));
+        options.add(new PopupMenuManager.MenuOption("§7Zurück", "Auftragsübersicht", () -> openOrdersHome(player)));
+        plugin.popupMenuManager().showMenu(player, "Meine Aufträge", "Eigene Aufträge auswählen oder abbrechen.", options);
+    }
+
     private List<ItemStack> availableOrderItems(Player player, String mode, String query) {
         List<ItemStack> items = new ArrayList<>();
         if (mode.equals("sell")) {
