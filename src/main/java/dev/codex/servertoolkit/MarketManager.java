@@ -206,14 +206,26 @@ public final class MarketManager implements CommandExecutor, Listener {
     }
 
     private void askAuctionPrice(Player player) {
-        if (player.getInventory().getItemInMainHand().getType().isAir()) {
+        ItemStack hand = player.getInventory().getItemInMainHand();
+        if (hand.getType().isAir()) {
             player.sendMessage(color("&cHalte zuerst den Gegenstand in der Haupthand."));
             return;
         }
-        pendingInput.put(player.getUniqueId(), new PendingMarketInput("auction_price", null, 0));
-        player.closeInventory();
-        player.sendMessage(color("&eWelchen Preis soll deine Auktion haben? Gib den Preis im Chat ein."));
-        player.sendMessage(color("&7Abbrechen mit &cabbrechen&7."));
+        List<PopupMenuManager.MenuOption> options = new ArrayList<>();
+        for (double price : new double[]{10, 25, 50, 100, 250, 500, 1000}) {
+            options.add(new PopupMenuManager.MenuOption("§a" + price + " Coins", "Auktion direkt einstellen", () ->
+                    createListing(player, new String[]{"sell", String.valueOf(price)})));
+        }
+        options.add(new PopupMenuManager.MenuOption("§eEigener Preis", "Anderen Preis eingeben", () -> {
+            boolean shown = plugin.popupMenuManager().showInputDialog(player, "Auktionspreis",
+                    "Lege den Preis für " + itemLabel(hand) + " fest.", "Coins", 12,
+                    value -> createListing(player, new String[]{"sell", value}));
+            if (!shown) {
+                pendingInput.put(player.getUniqueId(), new PendingMarketInput("auction_price", null, 0));
+                player.sendMessage(color("&eGib den Auktionspreis im Chat ein."));
+            }
+        }));
+        plugin.popupMenuManager().showMenu(player, "Item versteigern", itemLabel(hand) + " · Preis auswählen", options);
     }
 
     private void askOrderAmount(Player player) {
