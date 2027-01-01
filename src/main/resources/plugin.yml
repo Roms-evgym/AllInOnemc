@@ -27,6 +27,7 @@ commands:
   menu:
     description: Öffnet das plattformübergreifende Server-Popup-Menü.
     usage: /menu
+    aliases: [m]
     permission: servertoolkit.menu.open
   modmenu:
     description: Öffnet das Moderations- und Staff-Popup-Menü.
@@ -38,9 +39,11 @@ commands:
   playtime:
     description: Zeigt die serverübergreifende Spielzeit.
     usage: /playtime [Spieler]
+    aliases: [pt]
   stats:
     description: Zeigt netzwerkweit synchronisierte Kills, Tode, Spielzeit und Lifesteal-Herzen.
     usage: /stats [Spieler]
+    aliases: [stat]
   hearts:
     description: Zeigt deine Lifesteal-Herzen.
     usage: /hearts
@@ -68,15 +71,19 @@ commands:
   sethome:
     description: Setzt ein Home
     usage: /sethome [Name]
+    aliases: [sh]
   home:
     description: Teleportiert zu einem Home
     usage: /home [Name]
+    aliases: [h]
   homes:
     description: Listet deine Homes
     usage: /homes
+    aliases: [hs]
   delhome:
     description: Löscht ein Home
     usage: /delhome <Name>
+    aliases: [dh]
   rtp:
     description: Öffnet das Zufalls-Teleport-Menü für Survival, Nether und End.
     usage: /rtp
@@ -101,6 +108,7 @@ commands:
   clan:
     description: Clan-System
     usage: /clan [gui|create|invite|accept|leave|disband|info|chat|top]
+    aliases: [cl]
   mace:
     description: Mace-Duelle, Statistiken und Turniere
     usage: /mace
@@ -121,6 +129,7 @@ commands:
   echest:
     description: Öffnet deine Enderchest
     usage: /echest
+    aliases: [ec]
   ecsee:
     description: Öffnet die Enderchest eines Spielers
     usage: /ecsee <Spieler>
@@ -140,12 +149,14 @@ commands:
   ah:
     description: Auktionshaus
     usage: /ah [sell|cancel]
+    aliases: [auction]
   order:
     description: Spieler-Aufträge
     usage: /order [create|fill|cancel]
   orders:
     description: Zeigt offene Spieler-Aufträge
     usage: /orders
+    aliases: [ord]
   kit:
     description: Öffnet das Kit-Menü oder verwaltet Kits.
     usage: /kit [claim|create|delete|cooldown|access]
@@ -191,6 +202,7 @@ commands:
   money:
     description: Zeigt dein Guthaben oder sendet Geld.
     usage: /money [pay <Spieler> <Betrag>]
+    aliases: [bal]
   pay:
     description: Sendet Geld an einen Spieler.
     usage: /pay <Spieler> <Betrag>
@@ -229,6 +241,7 @@ commands:
   chan:
     description: Wechselt den aktiven Chat-Channel.
     usage: /chan [Channel|create|invite|accept|leave]
+    aliases: [c]
 
 permissions:
   servertoolkit.command.baby:
