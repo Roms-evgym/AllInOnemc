@@ -162,38 +162,10 @@ public final class ChristmasItemsManager implements Listener {
     }
 
     public void openMenu(Player player) {
-        Inventory inventory = Bukkit.createInventory(null, 27, MENU_TITLE);
-        for (int i = 0; i < ITEMS.length; i++) {
-            ItemStack icon = create(ITEMS[i]);
-            ItemMeta meta = icon.getItemMeta();
-            List<String> lore = meta.hasLore() ? new ArrayList<>(meta.getLore()) : new ArrayList<>();
-            lore.add(color("&eKlicke, um dieses Item zu nehmen."));
-            meta.setLore(lore);
-            icon.setItemMeta(meta);
-            inventory.setItem(SLOTS[i], icon);
-        }
-        ItemStack info = new ItemStack(Material.NETHER_STAR);
-        ItemMeta infoMeta = info.getItemMeta();
-        infoMeta.setDisplayName(color("&6&lWeihnachts-Sammlung"));
-        infoMeta.setLore(List.of(color("&7Wähle ein Item aus."), color("&7Jeder Klick gibt dir eines.")));
-        info.setItemMeta(infoMeta);
-        inventory.setItem(4, info);
-        player.openInventory(inventory);
-    }
-
-    @EventHandler
-    public void onMenuClick(InventoryClickEvent event) {
-        if (!event.getView().getTitle().equals(MENU_TITLE)) return;
-        event.setCancelled(true);
-        if (!(event.getWhoClicked() instanceof Player player)) return;
-        if (event.getClickedInventory() == null || event.getClickedInventory() != event.getView().getTopInventory()) return;
-        int slot = event.getRawSlot();
-        for (int i = 0; i < SLOTS.length; i++) {
-            if (SLOTS[i] != slot) continue;
-            give(player, create(ITEMS[i]));
-            player.sendMessage(color("&aDu hast &f" + displayName(ITEMS[i]) + " &aerhalten."));
-            return;
-        }
+        List<PopupMenuManager.MenuOption> options=new ArrayList<>();
+        for(String id:ITEMS){String name=displayName(id);ItemStack preview=create(id);
+            options.add(new PopupMenuManager.MenuOption("§c"+name,preview.getType().name()+" · Anklicken zum Abholen",()->{give(player,create(id));player.sendMessage(color("&aDu hast &f"+name+" &aerhalten."));}));}
+        plugin.popupMenuManager().showMenu(player,"Weihnachts-Sammlung","Wähle ein Item – jeder Klick gibt dir eines.",options);
     }
 
     private String displayName(String id) {

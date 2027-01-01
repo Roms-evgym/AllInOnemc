@@ -283,42 +283,26 @@ public final class PlayerFeaturesManager implements CommandExecutor, Listener {
     private void openShop(Player player) { openShop(player, 0, "name", ""); }
 
     private void openShop(Player player, int page, String sort, String query) {
-        if (plugin.combatStatsManager() != null && plugin.combatStatsManager().isInCombat(player)) {
-            player.closeInventory(); player.sendMessage(color("&cDu kannst den Shop während eines Kampfes nicht öffnen.")); return;
-        }
+        if (plugin.combatStatsManager() != null && plugin.combatStatsManager().isInCombat(player)) { player.sendMessage(color("&cShop im Kampf gesperrt.")); return; }
         ConfigurationSection items = plugin.getConfig().getConfigurationSection(shopItemsPath());
-        ShopHolder holder = new ShopHolder(); holder.page = Math.max(0, page); holder.sort = sort; holder.query = query;
-        Inventory inventory = Bukkit.createInventory(holder, 54, color(plugin.isLifestealMode() ? "&c&lLifesteal-Shop" : "&6&lServer-Shop"));
-        holder.inventory = inventory;
         List<String> ids = new ArrayList<>();
         if (items != null) for (String id : items.getKeys(false)) {
-            Material material = Material.matchMaterial(id);
-            double price = plugin.getConfig().getDouble(shopItemsPath() + "." + id + ".price", -1);
-            if (material == null || !material.isItem() || material.isAir() || price <= 0) continue;
-            if (!(pretty(id) + " " + id).toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT))) continue;
-            ids.add(id);
+            Material mat=Material.matchMaterial(id); double price=plugin.getConfig().getDouble(shopItemsPath()+"."+id+".price",-1);
+            if(mat!=null&&mat.isItem()&&!mat.isAir()&&price>0&&(pretty(id)+" "+id).toLowerCase(Locale.ROOT).contains(query.toLowerCase(Locale.ROOT)))ids.add(id);
         }
-        if ("price_low".equals(sort)) ids.sort(java.util.Comparator.comparingDouble(id -> plugin.getConfig().getDouble(shopItemsPath() + "." + id + ".price")));
-        else if ("price_high".equals(sort)) ids.sort(java.util.Comparator.comparingDouble((String id) -> plugin.getConfig().getDouble(shopItemsPath() + "." + id + ".price")).reversed());
+        if("price_low".equals(sort))ids.sort(java.util.Comparator.comparingDouble(id->plugin.getConfig().getDouble(shopItemsPath()+"."+id+".price")));
+        else if("price_high".equals(sort))ids.sort(java.util.Comparator.comparingDouble((String id)->plugin.getConfig().getDouble(shopItemsPath()+"."+id+".price")).reversed());
         else ids.sort(String.CASE_INSENSITIVE_ORDER);
-        int pages = Math.max(1, (ids.size() + 44) / 45); holder.page = Math.min(holder.page, pages - 1);
-        int start = holder.page * 45;
-        for (int index = start; index < Math.min(ids.size(), start + 45); index++) {
-            String id = ids.get(index); Material material = Material.matchMaterial(id);
-            double price = plugin.getConfig().getDouble(shopItemsPath() + "." + id + ".price", -1);
-            int amount = Math.max(1, Math.min(64, plugin.getConfig().getInt(shopItemsPath() + "." + id + ".amount", 1)));
-            ItemStack display = new ItemStack(material, amount); ItemMeta meta = display.getItemMeta();
-            meta.setDisplayName(color("&e" + pretty(id)));
-            meta.setLore(List.of(color("&7Preis: &6" + price + " Coins"), color("&aKlicken zum Kaufen")));
-            meta.getPersistentDataContainer().set(actionKey, PersistentDataType.STRING, "buy:" + id);
-            display.setItemMeta(meta); inventory.setItem(index - start, display);
-        }
-        shopControl(inventory, 45, Material.ARROW, "&eVorherige Seite", "shop_prev");
-        shopControl(inventory, 49, Material.HOPPER, "&bSortierung: " + ("price_low".equals(sort) ? "Preis ↑" : "price_high".equals(sort) ? "Preis ↓" : "Name"), "shop_sort");
-        shopControl(inventory, 50, Material.COMPASS, "&aSuche: " + (query.isEmpty() ? "Alle" : query), "shop_search");
-        shopControl(inventory, 53, Material.ARROW, "&eNächste Seite (" + (holder.page + 1) + "/" + pages + ")", "shop_next");
-        if (ids.isEmpty()) player.sendMessage(color("&cKeine passenden Shop-Artikel gefunden."));
-        player.openInventory(inventory);
+        int size=24,pages=Math.max(1,(ids.size()+size-1)/size),current=Math.max(0,Math.min(page,pages-1));
+        List<PopupMenuManager.MenuOption> options=new ArrayList<>();
+        for(int i=current*size;i<Math.min(ids.size(),(current+1)*size);i++){String id=ids.get(i);double price=plugin.getConfig().getDouble(shopItemsPath()+"."+id+".price");int amount=Math.max(1,Math.min(64,plugin.getConfig().getInt(shopItemsPath()+"."+id+".amount",1)));
+            options.add(new PopupMenuManager.MenuOption("§c"+pretty(id)+" §8×"+amount+" §a"+price+" Coins","Anklicken zum Kaufen",()->{buy(player,id);openShop(player,current,sort,query);}));}
+        options.add(new PopupMenuManager.MenuOption("§aSortierung ändern",sort,()->openShop(player,0,"name".equals(sort)?"price_low":"price_low".equals(sort)?"price_high":"name",query)));
+        options.add(new PopupMenuManager.MenuOption("§aSuche",query.isEmpty()?"Alle Artikel":query,()->plugin.popupMenuManager().showInputDialog(player,"Shop-Suche","Optional nach einem Artikel suchen.","Suchbegriff",48,v->openShop(player,0,sort,v==null?"":v.trim()))));
+        if(current>0)options.add(new PopupMenuManager.MenuOption("§eVorherige Seite","Seite "+current,()->openShop(player,current-1,sort,query)));
+        if(current+1<pages)options.add(new PopupMenuManager.MenuOption("§eNächste Seite","Seite "+(current+2)+" von "+pages,()->openShop(player,current+1,sort,query)));
+        if(ids.isEmpty())options.add(new PopupMenuManager.MenuOption("§7Keine Artikel","Keine Treffer.",()->{}));
+        plugin.popupMenuManager().showMenu(player,plugin.isLifestealMode()?"Lifesteal-Shop":"Server-Shop","Seite "+(current+1)+"/"+pages+" · "+ids.size()+" Artikel",options);
     }
 
     private void shopControl(Inventory inventory, int slot, Material material, String name, String action) {
@@ -373,93 +357,28 @@ public final class PlayerFeaturesManager implements CommandExecutor, Listener {
     }
 
     private void openSellMenu(Player player) {
-        SellHolder holder = new SellHolder();
-        Inventory inventory = Bukkit.createInventory(holder, 54, color("&6&lVerkaufen"));
-        holder.inventory = inventory;
-        int slot = 0;
-        double totalValue = 0;
-        int sellableStacks = 0;
-        for (int source = 0; source < player.getInventory().getStorageContents().length && slot < 45; source++) {
-            ItemStack stack = player.getInventory().getItem(source);
-            if (stack == null || stack.getType().isAir()) continue;
-            double unit = sellUnitPrice(stack);
-            double stackValue = unit * stack.getAmount();
-            totalValue += stackValue;
-            sellableStacks++;
-            ItemStack display = stack.clone();
-            ItemMeta meta = display.getItemMeta();
-            meta.setLore(List.of(color("&7Mindestpreis pro Stück: &6" + unit + " Coins"),
-                    color("&7Gesamtwert: &e" + stackValue + " Coins"),
-                    color(isCustomSellItem(stack) ? "&dCustom-Item · Premiumpreis" : "&7Standard-Item"),
-                    color("&eKlicken für Verkaufsoptionen")));
-            meta.getPersistentDataContainer().set(actionKey, PersistentDataType.STRING, "sellslot:" + source);
-            display.setItemMeta(meta);
-            inventory.setItem(slot++, display);
-        }
-        if (slot == 0) {
-            player.sendMessage(color("&cDu hast keine verkaufbaren Gegenstände im Inventar."));
-            return;
-        }
-        ItemStack sellAll = menuItem(Material.GOLD_INGOT,
-                "&aAlles verkaufen",
-                "sellall");
-        ItemMeta allMeta = sellAll.getItemMeta();
-        allMeta.setLore(List.of(color("&7" + sellableStacks + " Stapel"), color("&7Gesamtwert: &6" + totalValue + " Coins"),
-                color("&eKlicken für Verkaufsbestätigung")));
-        sellAll.setItemMeta(allMeta);
-        inventory.setItem(49, sellAll);
-        inventory.setItem(53, menuItem(Material.BARRIER, "&cSchließen", "close"));
-        player.openInventory(inventory);
+        List<PopupMenuManager.MenuOption> options=new ArrayList<>();double total=0;int stacks=0;
+        for(int slot=0;slot<player.getInventory().getStorageContents().length;slot++){ItemStack stack=player.getInventory().getItem(slot);if(stack==null||stack.getType().isAir())continue;
+            int selectedSlot=slot;double value=sellUnitPrice(stack)*stack.getAmount();total+=value;stacks++;
+            String name=stack.hasItemMeta()&&stack.getItemMeta().hasDisplayName()?ChatColor.stripColor(stack.getItemMeta().getDisplayName()):pretty(stack.getType().name());
+            options.add(new PopupMenuManager.MenuOption("§c"+stack.getAmount()+"× "+name+" §a"+value+" Coins","Stapel auswählen",()->openSellConfirmation(player,selectedSlot)));}
+        if(stacks==0){plugin.popupMenuManager().showInfoDialog(player,"Verkaufen","Du hast keine verkaufbaren Gegenstände.");return;}
+        options.add(new PopupMenuManager.MenuOption("§aAlles verkaufen · "+total+" Coins",stacks+" Stapel",()->openSellAllConfirmation(player)));
+        plugin.popupMenuManager().showMenu(player,"Verkaufen","Wähle einen Stapel oder verkaufe alles.",options);
     }
-
-    private void openSellConfirmation(Player player, int sourceSlot) {
-        ItemStack stack = player.getInventory().getItem(sourceSlot);
-        if (stack == null || stack.getType().isAir()) {
-            player.sendMessage(color("&cDieser Gegenstand ist nicht mehr vorhanden."));
-            openSellMenu(player);
-            return;
-        }
-        double unit = sellUnitPrice(stack);
-        double total = unit * stack.getAmount();
-        SellConfirmHolder holder = new SellConfirmHolder();
-        Inventory inventory = Bukkit.createInventory(holder, 27, color("&e&lVerkauf bestätigen"));
-        holder.inventory = inventory;
-        ItemStack preview = stack.clone();
-        ItemMeta previewMeta = preview.getItemMeta();
-        previewMeta.setLore(List.of(color("&7Menge: &f" + stack.getAmount()),
-                color("&7Preis pro Stück: &6" + unit + " Coins"),
-                color("&7Du erhältst: &a" + total + " Coins")));
-        preview.setItemMeta(previewMeta);
-        inventory.setItem(13, preview);
-        ItemStack confirm = menuItem(Material.LIME_CONCRETE, "&aVerkaufen", "confirm_sell:" + sourceSlot);
-        inventory.setItem(11, confirm);
-        inventory.setItem(15, menuItem(Material.RED_CONCRETE, "&cAbbrechen", "cancel_sell"));
-        player.openInventory(inventory);
+    private void openSellConfirmation(Player player,int sourceSlot){
+        ItemStack stack=player.getInventory().getItem(sourceSlot);if(stack==null||stack.getType().isAir()){openSellMenu(player);return;}
+        double total=sellUnitPrice(stack)*stack.getAmount();
+        plugin.popupMenuManager().showMenu(player,"Verkauf bestätigen",stack.getAmount()+"× "+pretty(stack.getType().name())+" · "+total+" Coins",List.of(
+            new PopupMenuManager.MenuOption("§aJetzt verkaufen","Verkauf bestätigen",()->sellSlot(player,sourceSlot)),
+            new PopupMenuManager.MenuOption("§cAbbrechen","Zurück",()->openSellMenu(player))));
     }
-
-    private void openSellAllConfirmation(Player player) {
-        double total = 0;
-        int stacks = 0;
-        for (ItemStack stack : player.getInventory().getStorageContents()) {
-            if (stack == null || stack.getType().isAir()) continue;
-            double unit = sellUnitPrice(stack);
-            total += unit * stack.getAmount();
-            stacks++;
-        }
-        if (stacks == 0) { player.sendMessage(color("&cDu hast keine verkaufbaren Gegenstände.")); return; }
-        SellConfirmHolder holder = new SellConfirmHolder();
-        Inventory inventory = Bukkit.createInventory(holder, 27, color("&e&lAlles verkaufen?"));
-        holder.inventory = inventory;
-        ItemStack info = new ItemStack(Material.GOLD_INGOT);
-        ItemMeta meta = info.getItemMeta();
-        meta.setDisplayName(color("&6Alle verkaufbaren Gegenstände"));
-        meta.setLore(List.of(color("&7Stapel: &f" + stacks), color("&7Gesamtbetrag: &a" + total + " Coins"),
-                color("&cDiese Aktion kann nicht rückgängig gemacht werden.")));
-        info.setItemMeta(meta);
-        inventory.setItem(13, info);
-        inventory.setItem(11, menuItem(Material.LIME_CONCRETE, "&aAlles verkaufen", "confirm_sell_all"));
-        inventory.setItem(15, menuItem(Material.RED_CONCRETE, "&cAbbrechen", "cancel_sell"));
-        player.openInventory(inventory);
+    private void openSellAllConfirmation(Player player){
+        double total=0;int stacks=0;for(ItemStack stack:player.getInventory().getStorageContents())if(stack!=null&&!stack.getType().isAir()){total+=sellUnitPrice(stack)*stack.getAmount();stacks++;}
+        if(stacks==0){openSellMenu(player);return;}final double amount=total;final int count=stacks;
+        plugin.popupMenuManager().showMenu(player,"Alles verkaufen?","Gesamtwert: "+amount+" Coins · "+count+" Stapel",List.of(
+            new PopupMenuManager.MenuOption("§aAlles verkaufen","Aktion bestätigen",()->sellAll(player)),
+            new PopupMenuManager.MenuOption("§cAbbrechen","Zurück",()->openSellMenu(player))));
     }
 
     private void sellSlot(Player player, int sourceSlot) {

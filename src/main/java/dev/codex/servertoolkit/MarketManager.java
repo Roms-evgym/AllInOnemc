@@ -394,13 +394,11 @@ public final class MarketManager implements CommandExecutor, Listener {
     private void showOrders(Player player) { openOrdersHome(player); }
 
     private void openOrdersHome(Player player) {
-        OrdersBrowserHolder holder = new OrdersBrowserHolder("home");
-        holder.inventory = Bukkit.createInventory(holder, 54, GuiStyle.title("Spieler-Aufträge"));
-        addControl(holder.inventory, 20, Material.HOPPER, "&aItems verkaufen", "browse_sell");
-        addControl(holder.inventory, 24, Material.CHEST, "&eAuftrag erstellen", "browse_create");
-        addControl(holder.inventory, 49, Material.BARRIER, "&cSchließen", "close");
-        GuiStyle.frame(holder.inventory);
-        player.openInventory(holder.inventory);
+        plugin.popupMenuManager().showMenu(player,"Spieler-Aufträge","Wähle eine Aktion.",List.of(
+            new PopupMenuManager.MenuOption("§aItems verkaufen","Passende Kaufaufträge finden",()->openItemBrowser(player,"sell",0,"")),
+            new PopupMenuManager.MenuOption("§cAuftrag erstellen","Item auswählen und Auftrag einstellen",()->openItemBrowser(player,"create",0,"")),
+            new PopupMenuManager.MenuOption("§eMeine Aufträge","Offene Aufträge verwalten",()->openMyOrders(player)),
+            new PopupMenuManager.MenuOption("§7Lieferungen abholen","Erfüllte Aufträge abholen",()->claimOrderItems(player))));
     }
 
     private List<ItemStack> availableOrderItems(Player player, String mode, String query) {
@@ -438,34 +436,17 @@ public final class MarketManager implements CommandExecutor, Listener {
         items.add(sample);
     }
 
-    private void openItemBrowser(Player player, String mode, int page, String query) {
-        List<ItemStack> items = availableOrderItems(player, mode, query);
-        int pageSize = 28, pages = Math.max(1, (items.size() + pageSize - 1) / pageSize);
-        int current = Math.max(0, Math.min(page, pages - 1));
-        OrdersBrowserHolder holder = new OrdersBrowserHolder(mode);
-        holder.page = current; holder.query = query;
-        holder.inventory = Bukkit.createInventory(holder, 54, GuiStyle.title(mode.equals("sell") ? "Items verkaufen" : "Auftrag erstellen"));
-        int[] slots = {10,11,12,13,14,15,16,19,20,21,22,23,24,25,28,29,30,31,32,33,34,37,38,39,40,41,42,43};
-        for (int i = current * pageSize; i < Math.min(items.size(), (current + 1) * pageSize); i++) {
-            ItemStack icon = items.get(i).clone();
-            ItemMeta meta = icon.getItemMeta();
-            List<String> lore = meta.hasLore() ? new ArrayList<>(meta.getLore()) : new ArrayList<>();
-            lore.add("§7Klicken zum Auswählen");
-            if (mode.equals("sell")) lore.add("§8Im Inventar: " + countExactItems(player, icon));
-            meta.setLore(lore); icon.setItemMeta(meta);
-            int slot = slots[i - current * pageSize];
-            holder.inventory.setItem(slot, icon);
-            holder.items.put(slot, items.get(i).clone());
-        }
-        addControl(holder.inventory, 45, Material.ARROW, "&eZurück", "home");
-        addControl(holder.inventory, 47, Material.COMPASS, "&bSuche", "search");
-        addControl(holder.inventory, 49, Material.PAPER, "&f" + (query.isEmpty() ? "Alle Items" : query), "noop");
-        addControl(holder.inventory, 51, Material.ARROW, "&eWeiter", "next");
-        addControl(holder.inventory, 53, Material.BARRIER, "&cSchließen", "close");
-        if (current == 0) holder.inventory.setItem(45, namedItem(Material.GRAY_STAINED_GLASS_PANE, "&8Zurück"));
-        if (current + 1 >= pages) holder.inventory.setItem(51, namedItem(Material.GRAY_STAINED_GLASS_PANE, "&8Keine weitere Seite"));
-        GuiStyle.frame(holder.inventory);
-        player.openInventory(holder.inventory);
+    private void openItemBrowser(Player player,String mode,int page,String query){
+        List<ItemStack> items=availableOrderItems(player,mode,query);int size=24,pages=Math.max(1,(items.size()+size-1)/size),current=Math.max(0,Math.min(page,pages-1));
+        List<PopupMenuManager.MenuOption> options=new ArrayList<>();
+        for(int i=current*size;i<Math.min(items.size(),(current+1)*size);i++){ItemStack sample=items.get(i).clone();sample.setAmount(1);int count=mode.equals("sell")?countExactItems(player,sample):0;
+            options.add(new PopupMenuManager.MenuOption("§c"+itemLabel(sample)+(mode.equals("sell")?" §8×"+count:""),mode.equals("sell")?"Passende Kaufaufträge anzeigen":"Als Auftrags-Item auswählen",
+                ()->{if(mode.equals("sell"))openMatchingOrders(player,sample,0);else askOrderAmountForItem(player,sample);}));}
+        options.add(new PopupMenuManager.MenuOption("§aSuche",query.isEmpty()?"Alle Items":query,()->plugin.popupMenuManager().showInputDialog(player,"Items suchen","Optional nach Namen suchen.","Suchbegriff",48,v->openItemBrowser(player,mode,0,v==null?"":v.trim()))));
+        if(current>0)options.add(new PopupMenuManager.MenuOption("§eVorherige Seite","Seite "+current,()->openItemBrowser(player,mode,current-1,query)));
+        if(current+1<pages)options.add(new PopupMenuManager.MenuOption("§eNächste Seite","Seite "+(current+2),()->openItemBrowser(player,mode,current+1,query)));
+        options.add(new PopupMenuManager.MenuOption("§7Zurück","Auftragsübersicht",()->openOrdersHome(player)));
+        plugin.popupMenuManager().showMenu(player,mode.equals("sell")?"Items verkaufen":"Auftrag erstellen","Seite "+(current+1)+"/"+pages+" · "+items.size()+" Items",options);
     }
 
     private ItemStack namedItem(Material material, String name) {
@@ -473,40 +454,19 @@ public final class MarketManager implements CommandExecutor, Listener {
         meta.setDisplayName(color(name)); item.setItemMeta(meta); return item;
     }
 
-    private void openMatchingOrders(Player player, ItemStack selected, int page) {
-        List<String> ids = new ArrayList<>();
-        ConfigurationSection orders = data.getConfigurationSection("orders");
-        if (orders != null) for (String id : orders.getKeys(false)) {
-            ItemStack wanted = readItem("orders." + id + ".item");
-            if (wanted == null) {
-                Material material = Material.matchMaterial(data.getString("orders." + id + ".material", ""));
-                if (material != null) wanted = new ItemStack(material);
-            }
-            if (wanted != null && selected.isSimilar(wanted)
-                    && !data.getString("orders." + id + ".owner", "").equals(player.getUniqueId().toString())) ids.add(id);
-        }
-        ids.sort(Comparator.comparingDouble((String id) -> orderUnitPrice(id)).reversed());
-        int pageSize = 28, pages = Math.max(1, (ids.size() + pageSize - 1) / pageSize);
-        int current = Math.max(0, Math.min(page, pages - 1));
-        OrdersBrowserHolder holder = new OrdersBrowserHolder("matches");
-        holder.page = current; holder.selected = selected.clone();
-        holder.inventory = Bukkit.createInventory(holder, 54, GuiStyle.title("Passende Kaufaufträge"));
-        int[] slots = {10,11,12,13,14,15,16,19,20,21,22,23,24,25,28,29,30,31,32,33,34,37,38,39,40,41,42,43};
-        for (int i=current*pageSize;i<Math.min(ids.size(),(current+1)*pageSize);i++) {
-            String id=ids.get(i), path="orders."+id;
-            ItemStack icon=selected.clone(); icon.setAmount(Math.min(64, data.getInt(path+".amount")));
-            ItemMeta meta=icon.getItemMeta(); meta.setDisplayName("§a#"+id+" §f"+itemLabel(selected));
-            meta.setLore(List.of("§7Menge offen: §f"+data.getInt(path+".amount"),"§7Stückpreis: §e"+orderUnitPrice(id)+" Coins","§7Auftrag von: §f"+data.getString(path+".ownerName","Spieler"),"§eKlicken zum Erfüllen"));
-            icon.setItemMeta(meta); int slot=slots[i-current*pageSize]; holder.inventory.setItem(slot,icon); holder.orderIds.put(slot,id);
-        }
-        addControl(holder.inventory,45,Material.ARROW,"&eZurück","back_sell");
-        addControl(holder.inventory,47,Material.PAPER,"&f"+(ids.size())+" passende Aufträge","noop");
-        addControl(holder.inventory,51,Material.ARROW,"&eWeiter","next");
-        addControl(holder.inventory,53,Material.BARRIER,"&cSchließen","close");
-        if(current==0) holder.inventory.setItem(45,namedItem(Material.GRAY_STAINED_GLASS_PANE,"&8Zurück"));
-        if(current+1>=pages) holder.inventory.setItem(51,namedItem(Material.GRAY_STAINED_GLASS_PANE,"&8Keine weitere Seite"));
-        GuiStyle.frame(holder.inventory); player.openInventory(holder.inventory);
-        if(ids.isEmpty()) player.sendMessage(color("&7Für "+itemLabel(selected)+" gibt es aktuell keine passenden offenen Aufträge."));
+    private void openMatchingOrders(Player player,ItemStack selected,int page){
+        List<String> ids=new ArrayList<>();ConfigurationSection orders=data.getConfigurationSection("orders");
+        if(orders!=null)for(String id:orders.getKeys(false)){ItemStack wanted=readItem("orders."+id+".item");if(wanted==null){Material mat=Material.matchMaterial(data.getString("orders."+id+".material",""));if(mat!=null)wanted=new ItemStack(mat);}
+            if(wanted!=null&&selected.isSimilar(wanted)&&!data.getString("orders."+id+".owner","").equals(player.getUniqueId().toString()))ids.add(id);}
+        ids.sort(Comparator.comparingDouble((String id)->orderUnitPrice(id)).reversed());int size=24,pages=Math.max(1,(ids.size()+size-1)/size),current=Math.max(0,Math.min(page,pages-1));
+        List<PopupMenuManager.MenuOption> options=new ArrayList<>();
+        for(int i=current*size;i<Math.min(ids.size(),(current+1)*size);i++){String id=ids.get(i),path="orders."+id;
+            options.add(new PopupMenuManager.MenuOption("§a#"+id+" · "+data.getInt(path+".amount")+"× "+itemLabel(selected),"§e"+orderUnitPrice(id)+" Coins/Stück · "+data.getString(path+".ownerName","Spieler"),()->fillOrder(player,new String[]{"fill",id})));}
+        if(ids.isEmpty())options.add(new PopupMenuManager.MenuOption("§7Keine passenden Aufträge","Derzeit keine offenen Angebote.",()->{}));
+        if(current>0)options.add(new PopupMenuManager.MenuOption("§eVorherige Seite","Seite "+current,()->openMatchingOrders(player,selected,current-1)));
+        if(current+1<pages)options.add(new PopupMenuManager.MenuOption("§eNächste Seite","Seite "+(current+2),()->openMatchingOrders(player,selected,current+1)));
+        options.add(new PopupMenuManager.MenuOption("§7Zurück","Item-Auswahl",()->openItemBrowser(player,"sell",0,"")));
+        plugin.popupMenuManager().showMenu(player,"Passende Kaufaufträge",itemLabel(selected)+" · "+ids.size()+" Aufträge",options);
     }
 
     @EventHandler
@@ -549,12 +509,14 @@ public final class MarketManager implements CommandExecutor, Listener {
         else askOrderAmountForItem(player,selected);
     }
 
-    private void askOrderAmountForItem(Player player, ItemStack selected) {
-        ItemStack sample=selected.clone(); sample.setAmount(1);
-        pendingInput.put(player.getUniqueId(),new PendingMarketInput("order_amount",sample,0));
-        player.closeInventory();
-        player.sendMessage(color("&eWie viele &f"+itemLabel(sample)+" &esoll der Auftrag enthalten? (1–2304)"));
-        player.sendMessage(color("&7Abbrechen mit &cabbrechen&7."));
+    private void askOrderAmountForItem(Player player,ItemStack selected){
+        ItemStack sample=selected.clone();sample.setAmount(1);List<PopupMenuManager.MenuOption> options=new ArrayList<>();
+        for(int amount:new int[]{1,16,32,64,128,256,512,1024,2304}){final int qty=amount;options.add(new PopupMenuManager.MenuOption("§c"+qty+" Stück","Menge auswählen",()->askOrderUnitPrice(player,sample,qty)));}
+        plugin.popupMenuManager().showMenu(player,"Auftragsmenge",itemLabel(sample)+" · Menge auswählen",options);
+    }
+    private void askOrderUnitPrice(Player player,ItemStack sample,int amount){
+        boolean shown=plugin.popupMenuManager().showInputDialog(player,"Stückpreis",amount+"× "+itemLabel(sample)+" · Coins pro Stück","Coins pro Stück",12,value->{double price=parsePrice(value);if(price<=0){player.sendMessage(color("&cUngültiger Stückpreis."));return;}createOrderFromItem(player,sample,amount,price);});
+        if(!shown){pendingInput.put(player.getUniqueId(),new PendingMarketInput("order_reward",sample,amount));player.sendMessage(color("&eGib den Stückpreis im Chat ein."));}
     }
 
     private void fillOrder(Player player, String[] args) {
