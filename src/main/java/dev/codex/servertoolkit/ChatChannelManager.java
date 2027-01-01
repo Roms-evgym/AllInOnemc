@@ -73,7 +73,7 @@ public final class ChatChannelManager implements Listener {
 
     private void switchChannel(Player player, String requested) {
         String channel = requested.toLowerCase(Locale.ROOT);
-        if (channel.equals("allgemein") || channel.equals("g") || channel.equals("a")) channel = "general";
+        if (channel.equals("allgemein") || channel.equals("g")) channel = "general";
         switch (channel) {
             case "general" -> setChannel(player, "general");
             case "rank", "rang", "r" -> setChannel(player, "rank");
