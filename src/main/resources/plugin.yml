@@ -109,13 +109,11 @@ commands:
     usage: /clanduel [stop]
     permission: servertoolkit.clanduel
   fly:
-    description: Schaltet Fliegen um
+    description: Schaltet Fliegen bei dir oder mit Sonderrecht bei anderen Spielern um.
     usage: /fly [Spieler]
-    permission: servertoolkit.fly
   god:
-    description: Schaltet den God-Modus um
+    description: Schaltet den God-Modus bei dir oder mit Sonderrecht bei anderen Spielern um.
     usage: /god [Spieler]
-    permission: servertoolkit.god
   invsee:
     description: Öffnet das Inventar eines Spielers
     usage: /invsee <Spieler>
@@ -513,4 +511,11 @@ permissions:
     default: op
   servertoolkit.chat.staff:
     description: Erlaubt den Zugriff auf den Staff-Chat-Channel.
+    default: op
+
+  servertoolkit.fly.others:
+    description: Darf den Fly-Modus anderer Spieler umschalten, auch ohne deren Fly-Berechtigung.
+    default: op
+  servertoolkit.god.others:
+    description: Darf den God-Modus anderer Spieler umschalten, auch ohne deren God-Berechtigung.
     default: op
