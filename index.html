@@ -129,10 +129,10 @@ activateTab(document.getElementById('update-tab'));
 </script>
 <div class="game-modal" id="game-modal" aria-hidden="true"><div class="game-window" role="dialog" aria-modal="true" aria-label="AllInOneMC Menü"><div class="game-top"><button class="game-back" type="button">← Zurück</button><button class="game-close" type="button">✕ Schließen</button></div><div id="game-content"></div></div></div>
 <script>
-const tabs=[...document.querySelectorAll('[role="tab"]')],panels=[...document.querySelectorAll('[role="tabpanel"]')];
-function activateTab(tab){tabs.forEach(t=>t.setAttribute('aria-selected',String(t===tab)));panels.forEach(p=>p.hidden=p.id!==tab.getAttribute('aria-controls'));}
-tabs.forEach(tab=>tab.addEventListener('click',()=>activateTab(tab)));
-activateTab(document.getElementById('update-tab'));
+const menuTabs=[...document.querySelectorAll('[role="tab"]')],menuPanels=[...document.querySelectorAll('[role="tabpanel"]')];
+function activateMenuTab(tab){menuTabs.forEach(t=>t.setAttribute('aria-selected',String(t===tab)));menuPanels.forEach(p=>p.hidden=p.id!==tab.getAttribute('aria-controls'));}
+menuTabs.forEach(tab=>tab.addEventListener('click',()=>activateMenuTab(tab)));
+activateMenuTab(document.getElementById('update-tab'));
 
 const modal=document.getElementById('game-modal'),content=document.getElementById('game-content'),back=modal.querySelector('.game-back');
 let historyStack=[],currentCard=null;
