@@ -3,8 +3,8 @@
     {
       "type": "bitmap",
       "file": "allinonemc:font/logo.png",
-      "height": 24,
-      "ascent": 21,
+      "height": 7,
+      "ascent": 6,
       "chars": [
         ""
       ]

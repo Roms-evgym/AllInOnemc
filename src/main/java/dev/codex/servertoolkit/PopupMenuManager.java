@@ -75,8 +75,8 @@ public final class PopupMenuManager {
             try {
                 FloodgateApi api = FloodgateApi.getInstance();
                 if (api != null && api.isFloodgatePlayer(player.getUniqueId())) {
-                    SimpleForm.Builder form = SimpleForm.builder().title("✦ AllInOneMC ✦").content("§6§lA L L I N O N E M C\n§7" + description);
-                    for (MenuOption option : options) form.button(bedrockColor(option.label()) + option.label());
+                    SimpleForm.Builder form = SimpleForm.builder().title("\uE000 AllInOneMC").content("§c§lA L L I N O N E M C\n§7" + description);
+                    for (MenuOption option : options) form.button("§c■ §a" + option.label());
                     SimpleForm built = form.validResultHandler(response -> {
                         int selected = response.clickedButtonId();
                         if (selected >= 0 && selected < options.size()) options.get(selected).action().run();
