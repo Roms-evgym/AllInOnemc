@@ -316,7 +316,7 @@ final class MissingGuiManager implements Listener {
                 String[] parts = action.split(":",3);
                 if (parts.length != 3) return;
                 String value = parts[1].equals("money")
-                        ? (input.matches("[0-9]+([.,][0-9]{1,2})?") ? input.replace(',','.') : null)
+                        ? MoneyAmountParser.normalize(input)
                         : safeToken(input);
                 if (value == null) { player.sendMessage("§cUngültige Eingabe."); return; }
                 player.performCommand("setcode " + parts[2] + " " + parts[1] + " " + value); return;
@@ -339,10 +339,10 @@ final class MissingGuiManager implements Listener {
             }
             if (action.startsWith("amount:")) {
                 String[] parts = action.split(":",3);
-                if (parts.length != 3 || !input.matches("[0-9]+([.,][0-9]{1,2})?")) {
+                if (parts.length != 3 || MoneyAmountParser.normalize(input) == null) {
                     player.sendMessage("§cBitte einen gültigen Betrag eingeben."); return;
                 }
-                String amount = input.replace(',','.');
+                String amount = MoneyAmountParser.normalize(input);
                 switch (parts[1]) {
                     case "pay" -> player.performCommand("pay " + parts[2] + " " + amount);
                     case "bounty" -> player.performCommand("bounty " + parts[2] + " " + amount);
