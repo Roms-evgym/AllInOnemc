@@ -76,7 +76,7 @@ public final class PopupMenuManager {
                 FloodgateApi api = FloodgateApi.getInstance();
                 if (api != null && api.isFloodgatePlayer(player.getUniqueId())) {
                     SimpleForm.Builder form = SimpleForm.builder().title("✦ AllInOneMC ✦").content("§6§lA L L I N O N E M C\n§7" + description);
-                    for (MenuOption option : options) form.button(glyph(option.label()) + option.label());
+                    for (MenuOption option : options) form.button(bedrockColor(option.label()) + option.label());
                     SimpleForm built = form.validResultHandler(response -> {
                         int selected = response.clickedButtonId();
                         if (selected >= 0 && selected < options.size()) options.get(selected).action().run();
@@ -150,10 +150,18 @@ public final class PopupMenuManager {
         return Component.text(glyph).font(Key.key("allinonemc", "logo"));
     }
 
-    private String glyph(String label) {
+    private boolean destructive(String label) {
         String lower = label.toLowerCase(java.util.Locale.ROOT);
         return lower.contains("schließen") || lower.contains("abbrechen") || lower.contains("löschen")
-                || lower.contains("entfernen") ? " " : " ";
+                || lower.contains("entfernen");
+    }
+
+    private String glyph(String label) {
+        return destructive(label) ? " " : " ";
+    }
+
+    private String bedrockColor(String label) {
+        return destructive(label) ? "§c" : "§a";
     }
 
     private Component optionLabel(String label) {
