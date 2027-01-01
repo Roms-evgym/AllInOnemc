@@ -129,7 +129,7 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
                 {"clr", "clear"}, {"cln", "clone"}, {"dmg", "damage"}, {"dat", "data"},
                 {"dp", "datapack"}, {"dbg", "debug"}, {"dgm", "defaultgamemode"},
                 {"diff", "difficulty"}, {"ef", "effect"}, {"ench", "enchant"},
-                {"ex", "execute"}, {"xp", "experience"}, {"fl", "fill"}, {"force", "forceload"},
+                {"ex", "execute"}, {"fl", "fill"}, {"force", "forceload"},
                 {"fn", "function"}, {"gm", "gamemode"}, {"gr", "gamerule"}, {"g", "give"},
                 {"it", "item"}, {"ki", "kill"}, {"lc", "locate"}, {"lt", "loot"},
                 {"mmsg", "msg"}, {"par", "particle"}, {"plc", "place"}, {"ps", "playsound"},
@@ -543,6 +543,62 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
     }
 
     private String commandPermission(String name) {
+        String vanillaCommand = switch (name) {
+            case "adv" -> "advancement";
+            case "attr" -> "attribute";
+            case "bbar" -> "bossbar";
+            case "clr" -> "clear";
+            case "cln" -> "clone";
+            case "dmg" -> "damage";
+            case "dat" -> "data";
+            case "dp" -> "datapack";
+            case "dbg" -> "debug";
+            case "dgm" -> "defaultgamemode";
+            case "diff" -> "difficulty";
+            case "ef" -> "effect";
+            case "ench" -> "enchant";
+            case "ex" -> "execute";
+            case "fl" -> "fill";
+            case "force" -> "forceload";
+            case "fn" -> "function";
+            case "gr" -> "gamerule";
+            case "g" -> "give";
+            case "it" -> "item";
+            case "ki" -> "kill";
+            case "lc" -> "locate";
+            case "lt" -> "loot";
+            case "mmsg" -> "msg";
+            case "par" -> "particle";
+            case "plc" -> "place";
+            case "ps" -> "playsound";
+            case "rand" -> "random";
+            case "rcp" -> "recipe";
+            case "rd" -> "ride";
+            case "sch" -> "schedule";
+            case "scb" -> "scoreboard";
+            case "sb" -> "setblock";
+            case "sw" -> "setworldspawn";
+            case "spn" -> "spawnpoint";
+            case "spec" -> "spectate";
+            case "spr" -> "spreadplayers";
+            case "ss" -> "stopsound";
+            case "sum" -> "summon";
+            case "tg" -> "tag";
+            case "te" -> "team";
+            case "tmc" -> "teammsg";
+            case "tp" -> "teleport";
+            case "trg" -> "trigger";
+            case "trw" -> "tellraw";
+            case "wet" -> "weather";
+            case "wb" -> "worldborder";
+            case "wl" -> "whitelist";
+            case "tit" -> "title";
+            case "tm" -> "time";
+            case "w" -> "tell";
+            case "r" -> "msg";
+            default -> null;
+        };
+        if (vanillaCommand != null) return "minecraft.command." + vanillaCommand;
         return switch (name) {
             case "gm" -> "minecraft.command.gamemode";
             case "settings" -> "servertoolkit.command.settings";
