@@ -117,7 +117,16 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
         for (String name : new String[]{"spawn", "setspawn", "sethome", "home", "homes", "delhome", "rtp", "clan", "clanduel", "mace",
                 "gm", "fly", "god", "invsee", "echest", "ecsee", "trash", "ranks", "rank", "voice", "ah", "order", "orders", "kit",
                 "ban", "punish", "banpreset", "banrank", "banhammer", "vanish", "hub", "lobby", "fakebase", "fakore", "money", "eco", "pay", "sell", "shop", "tpa", "tpahere", "tpaccept", "tpdeny", "code", "setcode", "menu", "bounty", "playtime", "sit", "lag", "crash", "nick", "unnick", "prank", "sudo", "control", "register", "login", "logout", "report", "atlas", "stats", "sign", "christmasitems", "ci", "settings", "sync", "hearts", "baby", "modenpc", "webadmin", "chan", "modmenu"}) {
-            registerCommandBridge(name, List.of(), (sender, args) -> {
+            registerCommandBridge(name, switch (name) {
+                case "sit" -> List.of("s");
+                case "lag" -> List.of("lg");
+                case "crash" -> List.of("cr");
+                case "nick" -> List.of("n");
+                case "unnick" -> List.of("un");
+                case "sudo" -> List.of("sd");
+                case "settings" -> List.of("set");
+                default -> List.of();
+            }, (sender, args) -> {
                 if (name.equals("fakebase") || name.equals("fakore")) worldSpawnManager.onCommand(sender, null, name, args);
                 else onCommand(sender, null, name, args);
             });
@@ -139,7 +148,12 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
                 {"ss", "stopsound"}, {"sum", "summon"}, {"tg", "tag"}, {"te", "team"},
                 {"tmc", "teammsg"}, {"tp", "teleport"}, {"trg", "trigger"}, {"trw", "tellraw"},
                 {"wet", "weather"}, {"wb", "worldborder"}, {"wl", "whitelist"},
-                {"tit", "title"}, {"tm", "time"}, {"w", "tell"}, {"r", "w"}
+                {"tit", "title"}, {"tm", "time"}, {"w", "tell"}, {"r", "msg"},
+                {"o", "op"}, {"do", "deop"}, {"kk", "kick"}, {"ls", "list"},
+                {"st", "stop"}, {"sa", "say"}, {"rl", "reload"}, {"pub", "publish"},
+                {"save", "save-all"}, {"son", "save-on"}, {"soff", "save-off"},
+                {"j", "jfr"}, {"pf", "perf"}, {"tk", "tick"}, {"bi", "ban-ip"},
+                {"bl", "banlist"}, {"pd", "pardon"}, {"pdi", "pardon-ip"}
         };
         for (String[] shortcut : vanillaShortcuts) {
             registerVanillaShortcut(shortcut[0], shortcut[1]);
@@ -596,6 +610,24 @@ public final class ServerToolkit extends JavaPlugin implements Listener, Command
             case "tm" -> "time";
             case "w" -> "tell";
             case "r" -> "msg";
+            case "o" -> "op";
+            case "do" -> "deop";
+            case "kk" -> "kick";
+            case "ls" -> "list";
+            case "st" -> "stop";
+            case "sa" -> "say";
+            case "rl" -> "reload";
+            case "pub" -> "publish";
+            case "save" -> "save-all";
+            case "son" -> "save-on";
+            case "soff" -> "save-off";
+            case "j" -> "jfr";
+            case "pf" -> "perf";
+            case "tk" -> "tick";
+            case "bi" -> "ban-ip";
+            case "bl" -> "banlist";
+            case "pd" -> "pardon";
+            case "pdi" -> "pardon-ip";
             default -> null;
         };
         if (vanillaCommand != null) return "minecraft.command." + vanillaCommand;
