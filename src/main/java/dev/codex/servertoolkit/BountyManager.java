@@ -39,7 +39,9 @@ public final class BountyManager implements Listener {
             return;
         }
         double amount;
-        try { amount = Double.parseDouble(args[1].replace(',', '.')); }
+        try { java.math.BigDecimal parsed = MoneyAmountParser.parse(args[1]);
+            if (parsed == null) throw new NumberFormatException();
+            amount = parsed.doubleValue(); }
         catch (NumberFormatException ex) { player.sendMessage(ChatColor.RED + "Ungültiger Betrag."); return; }
         if (!Double.isFinite(amount) || amount <= 0 || amount > 1_000_000_000D || Math.round(amount * 100) != amount * 100) {
             player.sendMessage(ChatColor.RED + "Der Betrag muss positiv sein und maximal 2 Nachkommastellen haben."); return;

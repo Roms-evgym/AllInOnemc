@@ -114,8 +114,7 @@ public final class EconomyManager {
     }
 
     private BigDecimal parse(String text) {
-        try { return amount(new BigDecimal(text.replace(',', '.'))); }
-        catch (NumberFormatException ex) { return null; }
+        return MoneyAmountParser.parse(text);
     }
 
     private BigDecimal amount(BigDecimal value) { return value.setScale(2, RoundingMode.HALF_UP); }

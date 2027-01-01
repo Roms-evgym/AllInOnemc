@@ -781,7 +781,10 @@ public final class MarketManager implements CommandExecutor, Listener {
     }
 
     private double parsePrice(String raw) {
-        try { double value = Double.parseDouble(raw); return Double.isFinite(value) ? value : -1; } catch (NumberFormatException ignored) { return -1; }
+        java.math.BigDecimal parsed = MoneyAmountParser.parse(raw);
+        if (parsed == null) return -1;
+        double value = parsed.doubleValue();
+        return Double.isFinite(value) ? value : -1;
     }
 
     private void save() {
