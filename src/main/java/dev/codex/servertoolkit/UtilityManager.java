@@ -118,12 +118,13 @@ public final class UtilityManager implements CommandExecutor, Listener {
     private void toggleFly(Player sender, String[] args) {
         Player target = targetOrSelf(sender, args);
         if (target == null) return;
-        if (!target.equals(sender) && !sender.hasPermission("servertoolkit.staff")) {
-            sender.sendMessage(color("&cDafür hast du keine Rechte."));
-            return;
-        }
-        if (!target.hasPermission("servertoolkit.fly") && !target.isOp()) {
-            sender.sendMessage(color("&cDu hast keine Fly-Berechtigung."));
+        if (target.equals(sender)) {
+            if (!sender.hasPermission("servertoolkit.fly") && !sender.isOp()) {
+                sender.sendMessage(color("&cDu hast keine Fly-Berechtigung."));
+                return;
+            }
+        } else if (!sender.hasPermission("servertoolkit.fly.others") && !sender.isOp()) {
+            sender.sendMessage(color("&cDu darfst Fly nicht für andere Spieler ändern."));
             return;
         }
         boolean enable = !target.getAllowFlight();
@@ -136,12 +137,13 @@ public final class UtilityManager implements CommandExecutor, Listener {
     private void toggleGod(Player sender, String[] args) {
         Player target = targetOrSelf(sender, args);
         if (target == null) return;
-        if (!target.equals(sender) && !sender.hasPermission("servertoolkit.staff")) {
-            sender.sendMessage(color("&cDafür hast du keine Rechte."));
-            return;
-        }
-        if (!target.hasPermission("servertoolkit.god") && !target.isOp()) {
-            sender.sendMessage(color("&cDu hast keine God-Berechtigung."));
+        if (target.equals(sender)) {
+            if (!sender.hasPermission("servertoolkit.god") && !sender.isOp()) {
+                sender.sendMessage(color("&cDu hast keine God-Berechtigung."));
+                return;
+            }
+        } else if (!sender.hasPermission("servertoolkit.god.others") && !sender.isOp()) {
+            sender.sendMessage(color("&cDu darfst God nicht für andere Spieler ändern."));
             return;
         }
         boolean enabled;
