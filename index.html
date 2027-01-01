@@ -129,16 +129,20 @@ activateTab(document.getElementById('update-tab'));
 </script>
 <div class="game-modal" id="game-modal" aria-hidden="true"><div class="game-window" role="dialog" aria-modal="true" aria-label="AllInOneMC Menü"><div class="game-top"><button class="game-back" type="button">← Zurück</button><button class="game-close" type="button">✕ Schließen</button></div><div id="game-content"></div></div></div>
 <script>
-const modal=document.getElementById('game-modal'),content=document.getElementById('game-content');
-const back=modal.querySelector('.game-back');
+const tabs=[...document.querySelectorAll('[role="tab"]')],panels=[...document.querySelectorAll('[role="tabpanel"]')];
+function activateTab(tab){tabs.forEach(t=>t.setAttribute('aria-selected',String(t===tab)));panels.forEach(p=>p.hidden=p.id!==tab.getAttribute('aria-controls'));}
+tabs.forEach(tab=>tab.addEventListener('click',()=>activateTab(tab)));
+activateTab(document.getElementById('update-tab'));
+
+const modal=document.getElementById('game-modal'),content=document.getElementById('game-content'),back=modal.querySelector('.game-back');
 let historyStack=[],currentCard=null;
 const cards=()=>[...document.querySelectorAll('#menus-panel .menu-card')];
 const titleOf=card=>card.querySelector('h3')?.textContent.trim()||'Menü';
 const norm=s=>(s||'').toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g,'').replace(/[^a-z0-9]/g,'');
 function findCard(keys){
  const all=cards();
- for(const key of keys){const k=norm(key);const exact=all.find(c=>norm(titleOf(c))===k);if(exact)return exact;}
- for(const key of keys){const k=norm(key);const match=all.find(c=>norm(titleOf(c)).includes(k));if(match)return match;}
+ for(const key of keys){const k=norm(key),exact=all.find(c=>norm(titleOf(c))===k);if(exact)return exact;}
+ for(const key of keys){const k=norm(key),match=all.find(c=>norm(titleOf(c)).includes(k));if(match)return match;}
  return null;
 }
 function showCard(card,push=true){
@@ -154,69 +158,67 @@ function showCard(card,push=true){
   content.appendChild(clone);
  }else{
   const fallback=document.createElement('div');fallback.className='dialog-preview';
-  fallback.innerHTML='<div class="dialog-title">AllInOneMC</div><div class="dialog-copy"></div>';
-  fallback.querySelector('.dialog-copy').textContent=titleOf(card)+' – Vorschau';
-  content.appendChild(fallback);
+  const heading=document.createElement('div');heading.className='dialog-title';heading.textContent=titleOf(card);
+  const copy=document.createElement('div');copy.className='dialog-copy';copy.textContent='Interaktive Vorschau dieses Menüs.';
+  fallback.append(heading,copy);content.appendChild(fallback);
  }
- const hint=document.createElement('div');hint.className='game-hint';hint.textContent='Interaktive AllInOneMC-Menüvorschau';content.appendChild(hint);
- addInputIfNeeded(card);
- content.querySelectorAll('.game-action').forEach(btn=>btn.addEventListener('click',()=>handleAction(btn)));
+ const hint=document.createElement('div');hint.className='game-hint';hint.textContent='Interaktive Menü-Simulation · keine echte Serveraktion';content.appendChild(hint);
  back.style.visibility=historyStack.length?'visible':'hidden';
  modal.classList.add('open');modal.setAttribute('aria-hidden','false');
+ content.querySelectorAll('.game-action').forEach(btn=>btn.addEventListener('click',()=>handleAction(btn)));
 }
-function addInputIfNeeded(card){
- const name=norm(titleOf(card));
- if(['eingabe','auftragsmenge','itemversteigern','itemsverkaufenauftragserstellen','spieler auswaehlen'].some(k=>name.includes(norm(k)))){
+function status(message){
+ let el=content.querySelector('.game-status');
+ if(!el){el=document.createElement('div');el.className='game-status';content.appendChild(el);}
+ el.hidden=false;el.textContent=message;
+}
+function actionScreen(label){
+ if(currentCard)historyStack.push(currentCard);
+ content.innerHTML='';
+ const panel=document.createElement('div');panel.className='dialog-preview';
+ const heading=document.createElement('div');heading.className='dialog-title';heading.textContent=label;
+ const copy=document.createElement('div');copy.className='dialog-copy';copy.textContent='Aktion in der Vorschau konfigurieren.';
+ panel.append(heading,copy);content.appendChild(panel);
+ const normalized=norm(label);
+ const needsInput=/name|spieler|text|code|menge|betrag|preis|grund|nachricht|home|rang|item|preset|suche|grund|betrag|uberweis/.test(normalized);
+ let input=null;
+ if(needsInput){
   const row=document.createElement('div');row.className='game-input-row';
-  const input=document.createElement('input');input.type='text';input.placeholder=name.includes('spieler')?'Spielername eingeben':'Text oder Wert eingeben';
-  const reset=document.createElement('button');reset.type='button';reset.className='game-reset';reset.textContent='Reset';
-  const submit=document.createElement('button');submit.type='button';submit.className='game-reset';submit.textContent='Übernehmen';
-  const result=document.createElement('div');result.className='game-status';result.hidden=true;
-  reset.addEventListener('click',()=>{input.value='';input.focus();result.hidden=true;});
-  submit.addEventListener('click',()=>{result.hidden=false;result.textContent=input.value.trim()?'Eingabe übernommen: '+input.value.trim():'Bitte zuerst einen Wert eingeben.';});
-  row.append(input,reset,submit);content.append(row,result);
+  input=document.createElement('input');input.type='text';input.placeholder=/spieler|name/.test(normalized)?'Name eingeben':/code/.test(normalized)?'Code eingeben':'Wert eingeben';
+  const reset=document.createElement('button');reset.type='button';reset.className='game-reset';reset.textContent='Reset';reset.addEventListener('click',()=>{input.value='';input.focus();status('Eingabe zurückgesetzt.');});
+  row.append(input,reset);content.appendChild(row);
  }
-}
-function showStatus(message){
- let status=content.querySelector('.game-status');
- if(!status){status=document.createElement('div');status.className='game-status';content.appendChild(status);}
- status.hidden=false;status.textContent=message;
+ const actions=document.createElement('div');actions.className='game-input-row';
+ const run=document.createElement('button');run.type='button';run.className='game-reset';run.textContent='Aktion ausführen';
+ run.addEventListener('click',()=>{const value=input?.value.trim();status(value?'„'+label+'“ mit Eingabe „'+value+'“ ausgewählt.':'„'+label+'“ ausgewählt. In dieser Website-Vorschau wird keine echte Serveraktion ausgeführt.');});
+ const cancel=document.createElement('button');cancel.type='button';cancel.className='game-reset';cancel.textContent='Abbrechen';cancel.addEventListener('click',goBack);
+ actions.append(run,cancel);content.appendChild(actions);
+ back.style.visibility='visible';
 }
 function handleAction(btn){
- const label=btn.querySelector('strong')?.textContent.trim()||btn.textContent.trim();
- const l=norm(label);
+ const label=btn.querySelector('strong')?.textContent.trim()||btn.textContent.trim(),l=norm(label);
  if(/^(schliessen|abbrechen|close)$/.test(l)){closeGame();return;}
- if(/^(zuruck|hauptmenu|zuruckzumhauptmenu)$/.test(l)){const target=findCard(['AllInOneMC – Hauptmenü','Spieler-Hauptmenü – /menu']);if(target){historyStack=[];showCard(target,false);}else showStatus('Hauptmenü ausgewählt.');return;}
+ if(/^(zuruck|hauptmenu|zuruckzumhauptmenu)$/.test(l)){const target=findCard(['AllInOneMC – Hauptmenü','Spieler-Hauptmenü – /menu']);if(target){historyStack=[];showCard(target,false);}else actionScreen(label);return;}
  const routes=[
-  [/statistik|stats/,['Statistiken']],
-  [/geld|uberweis|guthaben|kontostand/,['Geld & Überweisen']],
-  [/home|zuhause/,['Deine Homes']],
-  [/einstellung|option/,['Einstellungen']],
-  [/zufalls|rtp|overworld|nether/,['Zufalls-Teleport']],
-  [/nick|skin/,['Nick & Skin']],
-  [/prank/,['Prank-Einstellungen']],
-  [/melden|report/,['Spieler melden']],
-  [/shop/,['Server-Shop']],
-  [/verkauf|verkaufen/,['Verkaufen']],
-  [/auktion|versteigern|ah/,['Auktionshaus – /ah']],
-  [/auftrag|bestellung|menge|itemsverkaufen/,['Spieler-Aufträge','Auftragsmenge']],
-  [/clan/,['Clans']],
-  [/kit/,['Kits']],
-  [/weihnacht|sammlung/,['Weihnachts-Sammlung']],
-  [/spieler|empfanger|ziel/,['Spieler auswählen']],
-  [/preset/,['Spieler melden']],
-  [/eingabe|codeeinlosen|code/,['Eingabe']],
-  [/bestatigen|ja|kaufen|verkauf/,['Verkauf bestätigen']],
-  [/spawn/ ,['AllInOneMC – Hauptmenü']]
+  [/statistik|stats/,['Statistiken']],[/geld|uberweis|guthaben|kontostand/,['Geld & Überweisen']],
+  [/home|zuhause/,['Deine Homes']],[/einstellung|option/,['Einstellungen']],
+  [/zufalls|rtp|overworld|nether/,['Zufalls-Teleport']],[/nick|skin/,['Nick & Skin']],
+  [/prank/,['Prank-Einstellungen']],[/melden|report/,['Spieler melden']],
+  [/shop/,['Server-Shop']],[/verkauf|verkaufen/,['Verkaufen']],
+  [/auktion|versteigern|ah/,['Auktionshaus – /ah']],[/auftrag|bestellung|menge|itemsverkaufen/,['Spieler-Aufträge','Auftragsmenge']],
+  [/clan/,['Clans']],[/kit/,['Kits']],[/weihnacht|sammlung/,['Weihnachts-Sammlung']],
+  [/spieler|empfanger|ziel/,['Spieler auswählen']],[/preset/,['Spieler melden']],
+  [/eingabe|codeeinlosen|code/,['Eingabe']],[/bestatigen|ja|kaufen/,['Verkauf bestätigen']]
  ];
  for(const [re,keys] of routes){if(re.test(l)){const target=findCard(keys);if(target){showCard(target);return;}}}
- showStatus('„'+label+'“ ausgewählt. Diese Aktion ist in der Vorschau dargestellt; es wird nichts auf dem echten Server ausgeführt.');
+ actionScreen(label);
 }
+function goBack(){const previous=historyStack.pop();if(previous)showCard(previous,false);else closeGame();}
 function closeGame(){modal.classList.remove('open');modal.setAttribute('aria-hidden','true');historyStack=[];currentCard=null;}
-back.addEventListener('click',()=>{const prev=historyStack.pop();if(prev)showCard(prev,false);else closeGame();});
+back.addEventListener('click',goBack);
 modal.querySelector('.game-close').addEventListener('click',closeGame);
 modal.addEventListener('click',e=>{if(e.target===modal)closeGame();});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeGame();});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&modal.classList.contains('open'))closeGame();});
 cards().forEach(card=>{
  const open=document.createElement('button');open.type='button';open.className='game-open';open.textContent='▶ Interaktive Vorschau öffnen';
  open.addEventListener('click',()=>{historyStack=[];showCard(card,false);});
