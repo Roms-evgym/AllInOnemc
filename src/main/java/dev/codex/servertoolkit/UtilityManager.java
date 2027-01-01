@@ -777,7 +777,7 @@ public final class UtilityManager implements CommandExecutor, Listener {
             lines.add(color("&8&m----------------"));
             if (!nicked) lines.add(color("&fRang: " + prefix));
             lines.add(color("&fWelt: &a" + player.getWorld().getName()));
-            lines.add(color("&6Geld: &f" + plugin.economyManager().formatted(player.getUniqueId())));
+            lines.add(color("&6Geld: &f" + plugin.economyManager().compactFormatted(player.getUniqueId())));
             lines.add(color("&fSpielzeit: &b" + plugin.playtimeManager().format(plugin.playtimeManager().liveSeconds(player))));
             lines.add(color("&fKopfgeld: &e" + String.format(java.util.Locale.GERMANY, "%.2f", plugin.bountyManager().bounty(player.getUniqueId())) + " Coins"));
             if (plugin.isBabyMode() && plugin.combatStatsManager() != null) {
