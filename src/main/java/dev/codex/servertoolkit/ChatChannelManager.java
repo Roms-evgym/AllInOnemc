@@ -37,10 +37,10 @@ public final class ChatChannelManager implements Listener {
         if (!(sender instanceof Player player)) { sender.sendMessage("Nur Spieler können Chat-Channels verwenden."); return; }
         if (args.length == 0 || args[0].equalsIgnoreCase("gui") || args[0].equalsIgnoreCase("list")) { showMenu(player); return; }
         switch (args[0].toLowerCase(Locale.ROOT)) {
-            case "create" -> create(player, args);
-            case "invite" -> invite(player, args);
-            case "accept" -> accept(player, args);
-            case "leave" -> { setChannel(player, "general"); player.sendMessage(color("&eDu bist jetzt wieder im Allgemein-Channel.")); }
+            case "create", "cr" -> create(player, args);
+            case "invite", "i" -> invite(player, args);
+            case "accept", "a" -> accept(player, args);
+            case "leave", "l" -> { setChannel(player, "general"); player.sendMessage(color("&eDu bist jetzt wieder im Allgemein-Channel.")); }
             default -> switchChannel(player, args[0]);
         }
     }
@@ -73,15 +73,15 @@ public final class ChatChannelManager implements Listener {
 
     private void switchChannel(Player player, String requested) {
         String channel = requested.toLowerCase(Locale.ROOT);
-        if (channel.equals("allgemein")) channel = "general";
+        if (channel.equals("allgemein") || channel.equals("g") || channel.equals("a")) channel = "general";
         switch (channel) {
             case "general" -> setChannel(player, "general");
-            case "rank", "rang" -> setChannel(player, "rank");
-            case "clan" -> {
+            case "rank", "rang", "r" -> setChannel(player, "rank");
+            case "clan", "cl" -> {
                 if (plugin.clanManager().clanKey(player.getUniqueId()) == null) { player.sendMessage(color("&cDu bist in keinem Clan.")); return; }
                 setChannel(player, "clan");
             }
-            case "staff" -> {
+            case "staff", "s" -> {
                 if (!player.hasPermission("servertoolkit.chat.staff")) { player.sendMessage(color("&cKein Zugriff auf den Staff-Channel.")); return; }
                 setChannel(player, "staff");
             }
