@@ -29,6 +29,10 @@ commands:
     description: Aktiviert oder deaktiviert freiwillige Content-Pranks.
     usage: /prank <on|off|status>
     aliases: [pr]
+  gm:
+    description: Kurzbefehl für die Minecraft-Spielmodi.
+    usage: /gm <0|1|2|3>
+    permission: minecraft.command.gamemode
   menu:
     description: Öffnet das plattformübergreifende Server-Popup-Menü.
     usage: /menu
